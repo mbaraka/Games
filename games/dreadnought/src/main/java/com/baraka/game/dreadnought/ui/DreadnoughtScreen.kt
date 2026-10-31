@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,10 @@ import com.baraka.game.dreadnought.systems.NavalGame
 import com.baraka.game.dreadnought.systems.PHASE_BRIEF
 import com.baraka.game.dreadnought.systems.PHASE_OVER
 import com.baraka.game.dreadnought.systems.PHASE_REFIT
+import com.baraka.game.ui.components.ChoiceCardDelta
+import com.baraka.game.ui.components.ChoiceCardRow
+import com.baraka.game.ui.components.ChoiceCardTitle
+import com.baraka.game.ui.components.ChoiceCardBlurb
 import com.baraka.game.ui.debug.FpsOverlay
 import com.baraka.game.ui.debug.FrameStats
 import kotlin.math.abs
@@ -513,40 +518,30 @@ private fun PauseOverlay(onResume: () -> Unit, onSettings: () -> Unit, onQuit: (
 @Composable
 private fun RefitOverlay(game: NavalGame) {
     Scrim {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             NavyLabel("WAVE ${game.wave} CLEARED - CHOOSE A REFIT", size = 18.sp, bold = true, color = NavyColors.Accent)
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                for (i in 0 until 3) {
-                    val r = Refit.entries[game.refitOffer[i]]
-                    Column(
-                        Modifier.weight(1f)
-                            .fillMaxHeight()
-                            .background(NavyColors.Card, RoundedCornerShape(14.dp))
-                            .clickable { game.pickRefit(i) }
-                            .padding(14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(r.icon(), contentDescription = null, tint = NavyColors.Accent, modifier = Modifier.size(28.dp))
-                        NavyLabel(r.label, size = 15.sp, bold = true)
-                        NavyLabel(
-                            r.blurb,
-                            size = 11.sp,
-                            color = NavyColors.Muted,
-                            modifier = Modifier.weight(1f, fill = false),
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        val now = game.level(r)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            NavyLabel(r.stat(game.player.cls, now), size = 12.sp, color = NavyColors.Muted)
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = NavyColors.Accent, modifier = Modifier.size(12.dp))
-                            NavyLabel(r.stat(game.player.cls, now + 1), size = 13.sp, color = NavyColors.Accent, bold = true)
-                        }
-                    }
+            ChoiceCardRow(
+                items = (0 until 3).toList(),
+                onSelect = { game.pickRefit(it) },
+                cardColor = NavyColors.Card,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            ) { i ->
+                val r = Refit.entries[game.refitOffer[i]]
+                Icon(r.icon(), contentDescription = null, tint = NavyColors.Accent, modifier = Modifier.size(28.dp))
+                ChoiceCardTitle(r.label, color = NavyColors.Text)
+                ChoiceCardBlurb(r.blurb, color = NavyColors.Muted)
+                val now = game.level(r)
+                ChoiceCardDelta(
+                    now = r.stat(game.player.cls, now),
+                    next = r.stat(game.player.cls, now + 1),
+                    mutedColor = NavyColors.Muted,
+                    accentColor = NavyColors.Accent
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = NavyColors.Accent, modifier = Modifier.size(11.dp))
                 }
             }
             NavyLabel("Refits last until this sortie ends", size = 11.sp, color = NavyColors.Muted)
