@@ -1,5 +1,6 @@
 package com.baraka.game
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.baraka.game.ui.icons.drawHubTileArt
 import com.baraka.game.ui.theme.GameColors
 
 private const val GRID_COLUMNS = 2
@@ -91,7 +93,6 @@ private fun GameTile(
 ) {
     var showInfo by remember { mutableStateOf(false) }
     val baseColor = if (enabled) entry.color else GameColors.TextDisabled
-    val iconTint = lerp(baseColor, Color.White, 0.55f)
 
     Box(
         modifier = modifier
@@ -107,15 +108,14 @@ private fun GameTile(
                 onLongClick = { showInfo = true }
             )
     ) {
-        Icon(
-            imageVector = entry.icon,
-            contentDescription = null,
-            tint = iconTint,
+        Canvas(
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(bottom = 16.dp)
-                .fillMaxSize(0.38f)
-        )
+                .fillMaxSize(0.5f)
+        ) {
+            drawHubTileArt(entry.icon)
+        }
 
         if (entry.multiplayer) {
             Icon(
