@@ -1,5 +1,6 @@
 package com.baraka.game.knightsurvivor.model
 
+import com.baraka.game.knightsurvivor.balance.GameTunables
 import com.baraka.game.ui.icons.VectorIcon
 
 /**
@@ -209,20 +210,23 @@ enum class WeaponKind(
         stunDurationMs = 550L
     );
 
-    /** Damage dealt per hit at [level] (1..[maxLevel]). */
-    fun damageAtLevel(level: Int): Int = when (this) {
-        SWORD_SLASH -> 16 + (level - 1) * 7
-        DAGGER_THROW -> 10 + (level - 1) * 5
-        ORBIT_SHIELD -> 8 + (level - 1) * 4
-        THROWING_AXE -> 15 + (level - 1) * 7
-        SUNBURST -> 4 + (level - 1) * 2
-        RUBBER_DUCK -> 12 + (level - 1) * 5
-        FRYING_PAN -> 14 + (level - 1) * 6
-        BOOMERANG -> 11 + (level - 1) * 5
-        MAGNET_PULSE -> 3 + (level - 1) * 2
-        FIRECRACKER_STRING -> 12 + (level - 1) * 5
-        EGG_TOSS -> 6 + (level - 1) * 3
-        STATIC_ZAPPER -> 9 + (level - 1) * 4
+    /** Damage dealt per hit at [level] (1..[maxLevel]), scaled by GameTunables.PLAYER_DAMAGE_MULTIPLIER. */
+    fun damageAtLevel(level: Int): Int {
+        val base = when (this) {
+            SWORD_SLASH -> 16 + (level - 1) * 7
+            DAGGER_THROW -> 10 + (level - 1) * 5
+            ORBIT_SHIELD -> 8 + (level - 1) * 4
+            THROWING_AXE -> 15 + (level - 1) * 7
+            SUNBURST -> 4 + (level - 1) * 2
+            RUBBER_DUCK -> 12 + (level - 1) * 5
+            FRYING_PAN -> 14 + (level - 1) * 6
+            BOOMERANG -> 11 + (level - 1) * 5
+            MAGNET_PULSE -> 3 + (level - 1) * 2
+            FIRECRACKER_STRING -> 12 + (level - 1) * 5
+            EGG_TOSS -> 6 + (level - 1) * 3
+            STATIC_ZAPPER -> 9 + (level - 1) * 4
+        }
+        return (base * GameTunables.PLAYER_DAMAGE_MULTIPLIER).toInt().coerceAtLeast(1)
     }
 
     /**

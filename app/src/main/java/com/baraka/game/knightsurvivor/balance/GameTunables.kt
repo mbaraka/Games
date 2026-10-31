@@ -32,6 +32,11 @@ object GameTunables {
     const val PLAYER_BASE_SPEED_PX_PER_SEC = 150f
     const val PLAYER_BASE_PICKUP_RADIUS = 55f
     const val PLAYER_INVULNERABILITY_MS = 500L
+    /** Flat multiplier on every weapon's WeaponKind.damageAtLevel(), tuned as one knob instead
+     *  of rebalancing 12 per-weapon formulas - raised after the density fix (see F10 in
+     *  docs/feedback-backlog.md) made elite clusters take up visibly more room, leaving the
+     *  player under-powered relative to how much real estate a fight now costs. */
+    const val PLAYER_DAMAGE_MULTIPLIER = 1.35f
 
     // --- Health pickups ---------------------------------------------------------------------
     const val HEALTH_PICKUP_HEAL_AMOUNT = 15
@@ -84,17 +89,20 @@ object GameTunables {
         EnemyKind.GOLEM to 65f,
         EnemyKind.OGRE to 75f
     )
+    // Orc/Golem/Ogre/Mimic ("elites" - big, tanky, take real estate) got their weights cut
+    // further after the density fix made them visibly/physically bigger on screen, so they
+    // cluster less often (see F10 in docs/feedback-backlog.md).
     private val enemySpawnWeights: Map<EnemyKind, Float> = mapOf(
         EnemyKind.SKELETON to 5f,
         EnemyKind.SLIME to 3f,
         EnemyKind.GOBLIN to 3f,
         EnemyKind.IMP to 2.5f,
         EnemyKind.BAT to 3f,
-        EnemyKind.MIMIC to 1f,
-        EnemyKind.ORC to 2f,
+        EnemyKind.MIMIC to 0.6f,
+        EnemyKind.ORC to 1.2f,
         EnemyKind.GHOST to 2f,
-        EnemyKind.GOLEM to 1f,
-        EnemyKind.OGRE to 1.5f
+        EnemyKind.GOLEM to 0.6f,
+        EnemyKind.OGRE to 0.8f
     )
 
     /** The [EnemyKind, weight] pairs currently eligible to spawn at [elapsedSeconds]. Always non-empty (skeleton unlocks at 0s). */

@@ -131,7 +131,13 @@ private fun WeaponDeckCard(kind: WeaponKind, selected: Boolean, onClick: () -> U
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(kind.displayName, color = GameColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(kind.description, color = GameColors.TextSecondary, fontSize = 12.sp)
+            // AoE/orbit weapons reach as far as their own radius; a thrown/fired weapon's
+            // "range" is how far WeaponFiringSystem will look for a target to aim at (shared
+            // by every NEAREST_ENEMY weapon, see GameTunables.WEAPON_TARGETING_RANGE).
+            val aoeRadius = kind.radiusAtLevel(1)
+            val range = if (aoeRadius > 0f) aoeRadius else GameTunables.WEAPON_TARGETING_RANGE
+            val stats = "${kind.damageAtLevel(1)} dmg  •  ${"%.1f".format(kind.cooldownMsAtLevel(1) / 1000f)}s  •  ${range.toInt()} range"
+            Text(stats, color = GameColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
         Text(
             text = if (selected) "✓" else "",

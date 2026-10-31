@@ -28,20 +28,38 @@ object ParticleSystem {
 
     /** A handful of quick, short-lived sparks — feedback for a weapon landing a hit. */
     fun hitSpark(position: Vec2, colorArgb: Long, random: Random = Random.Default): List<Particle> =
-        burst(position, colorArgb, count = 5, speedRange = 60f..140f, lifeMs = 220L, sizeRange = 2f..4f, random = random)
+        burst(position, count = 5, speedRange = 60f..140f, lifeMs = 220L, sizeRange = 2f..4f, random = random) { colorArgb }
 
-    /** A bigger, longer-lived burst — an enemy's death deserves more than a hit does. */
-    fun deathBurst(position: Vec2, colorArgb: Long, random: Random = Random.Default): List<Particle> =
-        burst(position, colorArgb, count = 10, speedRange = 80f..220f, lifeMs = 380L, sizeRange = 3f..6f, random = random)
+    /**
+     * A kill deserves a small explosion, not just a bigger version of a hit spark: warm
+     * fire-toned shrapnel (regardless of the enemy's own color, like the reference video's
+     * orange bursts) plus one bright, stationary flash particle for the initial "pop".
+     */
+    fun deathBurst(position: Vec2, colorArgb: Long, random: Random = Random.Default): List<Particle> {
+        val shrapnel = burst(position, count = 14, speedRange = 90f..260f, lifeMs = 420L, sizeRange = 3f..7f, random = random) {
+            FIRE_COLORS[random.nextInt(FIRE_COLORS.size)]
+        }
+        val flash = Particle(
+            id = EntityIdGenerator.next(),
+            position = position,
+            velocity = Vec2.ZERO,
+            colorArgb = 0xFFFFF9C4,
+            size = 26f,
+            lifeMs = 140L
+        )
+        return shrapnel + flash
+    }
+
+    private val FIRE_COLORS = longArrayOf(0xFFFFEB3B, 0xFFFFC107, 0xFFFF9800, 0xFFFF5722, 0xFFF44336)
 
     private fun burst(
         position: Vec2,
-        colorArgb: Long,
         count: Int,
         speedRange: ClosedFloatingPointRange<Float>,
         lifeMs: Long,
         sizeRange: ClosedFloatingPointRange<Float>,
-        random: Random
+        random: Random,
+        color: () -> Long
     ): List<Particle> = (0 until count).map {
         val angle = random.nextFloat() * (2f * Math.PI.toFloat())
         val speed = lerp(speedRange, random.nextFloat())
@@ -51,7 +69,7 @@ object ParticleSystem {
             id = EntityIdGenerator.next(),
             position = position,
             velocity = velocity,
-            colorArgb = colorArgb,
+            colorArgb = color(),
             size = lerp(sizeRange, random.nextFloat()),
             lifeMs = lifeMs
         )

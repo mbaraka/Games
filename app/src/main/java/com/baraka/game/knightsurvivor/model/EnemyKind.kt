@@ -80,7 +80,7 @@ enum class EnemyKind(
         baseSpeed = 40f,
         baseDamage = 22,
         xpValue = 80,
-        radius = 32f,
+        radius = 22f,
         colorArgb = 0xFFD7CCC8, // pale bone tan — a purple head read oddly on a "skull" face
         icon = VectorIcon.Face(eyeStyle = VectorIcon.EyeStyle.HOLLOW_SOCKET, hasCrown = true),
         isBoss = true,
