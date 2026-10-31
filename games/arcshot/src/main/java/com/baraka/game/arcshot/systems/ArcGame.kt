@@ -11,6 +11,9 @@ const val MAX_POWER = 1200f
 const val BALL_RADIUS = 8f
 private const val TRAIL_CAPACITY = 180
 
+/** Extra slack added to the target's hit radius so a near-miss on a real touchscreen still counts. */
+private const val HIT_FORGIVENESS = 16f
+
 enum class ShotResult { NONE, FLYING, HIT, MISS }
 
 /**
@@ -64,7 +67,7 @@ class ArcGame(val level: ArcLevel) {
         trailHead = (trailHead + 1) % TRAIL_CAPACITY
         if (trailCount < TRAIL_CAPACITY) trailCount++
 
-        if (hypot(ballX - level.targetX, ballY - level.targetY) <= level.targetRadius + BALL_RADIUS) {
+        if (hypot(ballX - level.targetX, ballY - level.targetY) <= level.targetRadius + BALL_RADIUS + HIT_FORGIVENESS) {
             result = ShotResult.HIT
             won = true
             return false

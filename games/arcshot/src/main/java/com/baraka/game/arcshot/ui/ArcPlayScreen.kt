@@ -56,11 +56,23 @@ import com.baraka.game.arcshot.systems.ShotResult
 import com.baraka.game.arcshot.systems.starsFor
 import com.baraka.game.ui.debug.FpsOverlay
 import com.baraka.game.ui.debug.FrameStats
-import kotlin.math.hypot
 import kotlin.random.Random
 
-private const val MAX_PULL_WORLD = 240f
+// The pull is measured in screen pixels, not world units, so aiming feels the same on every
+// device regardless of how the world happens to be scaled to fit the screen.
+private const val MAX_PULL_PX = 260f
+private const val MIN_PULL_PX = 14f
 private val SPEEDS = floatArrayOf(1f, 0.4f)
+
+/** A snapshot of the current slingshot pull: where to draw the band, and the launch velocity it represents. */
+private data class AimState(
+    val pivot: Offset,
+    val handle: Offset,
+    val pullLenPx: Float,
+    val worldVx: Float,
+    val worldVy: Float,
+    val powerFrac: Float
+)
 
 /**
  * One level in play: owns the [ArcGame], turns a slingshot-style drag into a launch, steps the
@@ -93,8 +105,10 @@ fun ArcPlayScreen(
 
     var canvasW by remember { mutableIntStateOf(0) }
     var canvasH by remember { mutableIntStateOf(0) }
-    var dragVx by remember { mutableFloatStateOf(0f) }
-    var dragVy by remember { mutableFloatStateOf(0f) }
+    // The actual finger position on screen while aiming - the pull vector is always "cannon
+    // pivot minus finger", like a real rubber band, instead of an accumulated drag delta. That
+    // keeps aim directly tied to where the finger is right now, with no drift on fast swipes.
+    var fingerPos by remember { mutableStateOf(Offset.Zero) }
     var aiming by remember(game) { mutableStateOf(false) }
 
     LaunchedEffect(settings) {
@@ -116,6 +130,28 @@ fun ArcPlayScreen(
         val ox = (canvasW - WORLD_W * scale) / 2f
         val oy = (canvasH - WORLD_H * scale) / 2f
         return Triple(scale, ox, oy)
+    }
+
+    fun cannonPivot(): Offset {
+        val (scale, ox, oy) = fit()
+        return Offset(ox + LAUNCHER_X * scale, oy + GROUND_Y * scale - 6f)
+    }
+
+    /** The rubber-band handle (finger position clamped to [MAX_PULL_PX] from the pivot) and the
+     * launch velocity it currently represents, in world units/sec. Recomputed every frame while aiming. */
+    fun aimState(): AimState {
+        val pivot = cannonPivot()
+        val toFinger = fingerPos - pivot
+        val len = toFinger.getDistance()
+        val clampedLen = len.coerceAtMost(MAX_PULL_PX)
+        val handle = if (len > 0.0001f) pivot + toFinger * (clampedLen / len) else pivot
+        val pull = pivot - handle
+        val pullLen = pull.getDistance().coerceAtLeast(0.0001f)
+        val powerFrac = (clampedLen / MAX_PULL_PX).coerceIn(0f, 1f)
+        val power = MIN_POWER + powerFrac * (MAX_POWER - MIN_POWER)
+        val worldVx = (pull.x / pullLen) * power
+        val worldVy = (pull.y / pullLen) * power
+        return AimState(pivot, handle, clampedLen, worldVx, worldVy, powerFrac)
     }
 
     LaunchedEffect(game) {
@@ -155,12 +191,12 @@ fun ArcPlayScreen(
         }
     }
 
-    fun previewPoints(): List<Offset> {
+    fun previewPoints(worldVx: Float, worldVy: Float): List<Offset> {
         val pts = ArrayList<Offset>(16)
         var px = LAUNCHER_X
         var py = GROUND_Y - BALL_RADIUS
-        var vx = dragVx
-        var vy = dragVy
+        var vx = worldVx
+        var vy = worldVy
         val dt = 0.07f
         for (i in 0 until 14) {
             vx += game.wind * dt
@@ -190,23 +226,18 @@ fun ArcPlayScreen(
                         .onSizeChanged { canvasW = it.width; canvasH = it.height }
                         .pointerInput(game) {
                             detectDragGestures(
-                                onDragStart = {
+                                onDragStart = { start ->
                                     if (game.result != ShotResult.FLYING && !game.won) {
                                         aiming = true
-                                        dragVx = 0f
-                                        dragVy = 0f
+                                        fingerPos = start
                                     }
                                 },
                                 onDragEnd = {
                                     if (aiming) {
                                         aiming = false
-                                        val len = hypot(dragVx, dragVy).coerceAtLeast(0.0001f)
-                                        val clamped = len.coerceAtMost(MAX_PULL_WORLD)
-                                        val power = (MIN_POWER + (clamped / MAX_PULL_WORLD) * (MAX_POWER - MIN_POWER))
-                                        if (clamped > 12f) {
-                                            val nx = dragVx / len
-                                            val ny = dragVy / len
-                                            game.launch(nx * power, ny * power)
+                                        val aim = aimState()
+                                        if (aim.pullLenPx > MIN_PULL_PX) {
+                                            game.launch(aim.worldVx, aim.worldVy)
                                             audio.play(ArcCue.LAUNCH)
                                             haptics.cue(ArcCue.LAUNCH)
                                         }
@@ -215,17 +246,14 @@ fun ArcPlayScreen(
                                 onDragCancel = { aiming = false }
                             ) { change, drag ->
                                 change.consume()
-                                if (aiming) {
-                                    val (scale, _, _) = fit()
-                                    dragVx -= drag.x / scale
-                                    dragVy -= drag.y / scale
-                                }
+                                if (aiming) fingerPos += drag
                             }
                         }
                 ) {
                     val (scale, ox, oy) = fit()
                     val shakeX = if (shake > 0f) (Random.nextFloat() - 0.5f) * shake * 14f else 0f
                     val shakeY = if (shake > 0f) (Random.nextFloat() - 0.5f) * shake * 14f else 0f
+                    val aim = if (aiming) aimState() else null
                     drawArcScene(
                         game = game,
                         level = level,
@@ -233,16 +261,30 @@ fun ArcPlayScreen(
                         ox = ox + shakeX,
                         oy = oy + shakeY,
                         canvasSize = size,
-                        aimVx = dragVx,
-                        aimVy = dragVy,
+                        aimVx = aim?.worldVx ?: 0f,
+                        aimVy = aim?.worldVy ?: 0f,
                         aiming = aiming,
-                        previewPoints = if (aiming) previewPoints() else emptyList()
+                        previewPoints = if (aim != null) previewPoints(aim.worldVx, aim.worldVy) else emptyList()
                     )
+                    if (aim != null) {
+                        drawLine(ArcColors.Trail, aim.pivot, aim.handle, strokeWidth = 5f)
+                        drawCircle(Color.White, 14f, aim.handle)
+                        drawCircle(ArcColors.Accent, 9f, aim.handle)
+                    }
                 }
                 if (settings.showFps) FpsOverlay(stats, Modifier.align(Alignment.TopStart))
-                if (!aiming && game.result != ShotResult.FLYING && !game.won) {
+                if (aiming) {
+                    val powerPct = (aimState().powerFrac * 100).toInt()
                     Text(
-                        "Drag anywhere to aim, release to launch",
+                        "Power $powerPct%",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
+                    )
+                } else if (game.result != ShotResult.FLYING && !game.won) {
+                    Text(
+                        "Drag back from the cannon to aim, release to launch",
                         color = ArcColors.Muted,
                         fontSize = 13.sp,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
