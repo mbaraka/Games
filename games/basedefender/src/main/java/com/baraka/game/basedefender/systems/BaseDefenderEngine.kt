@@ -473,7 +473,7 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         }
     }
 
-    private fun effectiveBulletSpeed(t: Turret): Float = bulletSpeed * weapon.speedMult
+    private fun effectiveBulletSpeed(t: Turret): Float = bulletSpeed * weapon.speedMult * t.role.bulletSpeed
 
     /** Nearest threat (support units are skipped on purpose: the player has to aim at those), with a bonus for enemies already low on the screen; each base's own x makes bases choose differently. */
     private fun pickTarget(t: Turret): Enemy? {
@@ -494,7 +494,7 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         val role = t.role
         val mega = megaCharges > 0
         val pellets = if (mega) 1 else role.pellets
-        val speed = bulletSpeed * weapon.speedMult
+        val speed = effectiveBulletSpeed(t)
         val dmg = damage * weapon.damageMult * role.damageMult * (if (mega) 3f else 1f) *
             (if (manual) 1f else Tuning.AUTO_DAMAGE_MULT) * (if (t.overdrive > 0) Tuning.OVERDRIVE_DAMAGE else 1f)
         for (p in 0 until pellets) {
@@ -511,7 +511,9 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
             b.damage = dmg
             b.weapon = weapon
             b.mega = mega
-            b.size = if (mega) 7f else 3.5f + min(2.5f, dmg / 60f)
+            b.size = if (mega) 8f else role.bulletSize
+            b.trail = if (mega) role.trail * 1.6f + 2f else role.trail
+            b.life = if (mega || role.range == 0) -1 else role.range
             b.pierceLeft = role.pierce + (if (mega) 3 else 0)
             b.hitCount = 0
             bullets.add(b)
@@ -544,7 +546,8 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
             val b = bullets[i]
             b.x += b.vx
             b.y += b.vy
-            var remove = b.y < -30f || b.x < -30f || b.x > Tuning.WORLD_W + 30f || b.y > worldH
+            if (b.life > 0) b.life--
+            var remove = b.life == 0 || b.y < -30f || b.x < -30f || b.x > Tuning.WORLD_W + 30f || b.y > worldH
             if (!remove) remove = collideBullet(b)
             if (remove) {
                 bulletPool.release(b)

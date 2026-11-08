@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,7 +38,10 @@ fun BdOverlay(content: @Composable () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize().background(BdColors.Overlay).clickable(enabled = false) {},
         contentAlignment = Alignment.Center
-    ) { content() }
+    ) {
+        // The dim layer covers the whole screen, but the content stays clear of the status bar, cutout and nav bar.
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.Center) { content() }
+    }
 }
 
 @Composable

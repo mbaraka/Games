@@ -218,11 +218,15 @@ class BaseDefenderRenderer {
         for (i in e.bullets.indices) {
             val b = e.bullets[i]
             val c = b.weapon.color
-            val tail = if (b.mega) 5f else 3f
-            drawLine(c.copy(alpha = 0.45f), Offset(b.x - b.vx * tail, b.y - b.vy * tail), Offset(b.x, b.y), strokeWidth = b.size * 1.3f)
-            drawCircle(c.copy(alpha = 0.3f), b.size * 1.9f, Offset(b.x, b.y))
-            drawCircle(c, b.size * 0.9f, Offset(b.x, b.y))
-            drawCircle(Color.White, b.size * 0.45f, Offset(b.x, b.y))
+            val fade = if (b.life in 0..8) b.life / 8f else 1f
+            // Tail: thin and long for fast rounds, short and fat for shells.
+            drawLine(c.copy(alpha = 0.45f * fade), Offset(b.x - b.vx * b.trail, b.y - b.vy * b.trail), Offset(b.x, b.y), strokeWidth = b.size * 1.3f)
+            if (b.trail > 6f) {
+                drawLine(Color.White.copy(alpha = 0.8f * fade), Offset(b.x - b.vx * b.trail * 0.6f, b.y - b.vy * b.trail * 0.6f), Offset(b.x, b.y), strokeWidth = b.size * 0.5f)
+            }
+            drawCircle(c.copy(alpha = 0.3f * fade), b.size * 1.9f, Offset(b.x, b.y))
+            drawCircle(c.copy(alpha = fade), b.size * 0.9f, Offset(b.x, b.y))
+            drawCircle(Color.White.copy(alpha = fade), b.size * 0.45f, Offset(b.x, b.y))
         }
     }
 

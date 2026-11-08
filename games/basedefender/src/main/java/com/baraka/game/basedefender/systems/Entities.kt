@@ -50,6 +50,9 @@ class Bullet {
     var pierceLeft = 0
     var mega = false
     var hitCount = 0
+    var trail = 3f
+    /** Ticks left to fly, or -1 for unlimited. */
+    var life = -1
     val hits = arrayOfNulls<Enemy>(6)
 }
 

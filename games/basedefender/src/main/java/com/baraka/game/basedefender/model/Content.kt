@@ -82,12 +82,23 @@ enum class TurretRole(
     val barrel: Float = 26f,
     val barrelWidth: Float = 7f,
     /** Heat added per shot; tuned so every role overheats after roughly the same time of steady fire. */
-    val heat: Float = 14f
+    val heat: Float = 14f,
+    /** What its shots look like and how they fly, so each turret is recognisable at a glance. */
+    val bulletSize: Float = 4.5f,
+    val bulletSpeed: Float = 1f,
+    /** Length of the glowing tail, in frames of travel. */
+    val trail: Float = 3f,
+    /** Shot lifetime in ticks (0 = flies until it leaves the screen). Short = a close-range weapon. */
+    val range: Int = 0
 ) {
-    CANNON("Cannon", Color(0xFFFFC107), 1f, 1f, heat = 14f),
-    GATLING("Gatling", Color(0xFF66BB6A), 0.4f, 0.45f, jitter = 0.07f, barrel = 24f, barrelWidth = 6f, heat = 5f),
-    SCATTER("Scatter", Color(0xFFFF8A65), 1.3f, 0.55f, pellets = 3, spread = 0.2f, barrel = 20f, barrelWidth = 10f, heat = 18f),
-    SNIPER("Sniper", Color(0xFF64B5F6), 2.2f, 2.4f, pierce = 2, barrel = 34f, barrelWidth = 5f, heat = 30f);
+    /** One heavy, slow, fat shell. */
+    CANNON("Cannon", Color(0xFFFFC107), 1f, 1f, heat = 14f, bulletSize = 6f, bulletSpeed = 0.9f, trail = 2f),
+    /** A fast stream of tiny tracers with a little wobble. */
+    GATLING("Gatling", Color(0xFF66BB6A), 0.4f, 0.45f, jitter = 0.07f, barrel = 24f, barrelWidth = 6f, heat = 5f, bulletSize = 2.4f, bulletSpeed = 1.3f, trail = 4.5f),
+    /** A wide five-pellet shotgun fan that only reaches part of the way up the screen. */
+    SCATTER("Scatter", Color(0xFFFF8A65), 1.4f, 0.4f, pellets = 5, spread = 0.17f, barrel = 20f, barrelWidth = 10f, heat = 18f, bulletSize = 2.8f, bulletSpeed = 0.85f, trail = 1.5f, range = 38),
+    /** One needle-thin, very fast round with a long tail that pierces. */
+    SNIPER("Sniper", Color(0xFF64B5F6), 2.2f, 2.4f, pierce = 2, barrel = 34f, barrelWidth = 5f, heat = 30f, bulletSize = 2.2f, bulletSpeed = 2.2f, trail = 10f);
 
     companion object {
         /** The role of the n-th base bought (0 = the starting base). */
