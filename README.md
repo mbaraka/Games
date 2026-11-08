@@ -30,7 +30,7 @@ No ads, no accounts, no tracking. Just simple, fun games.
 | Minesweeper | Solo classic, plus two-phone Bluetooth minefield — co-op (shared lives) or versus (race for cells) on one shared board, with a practice bot. |
 | Crate Crew | Classic Sokoban box-pusher — push every crate onto its target across 13 generated-and-solver-verified levels, with undo and a move counter. |
 | Arc Shot | Slingshot physics puzzler — drag back from the cannon to aim, arc the ball over obstacles and land it on the target in as few shots as possible, earning up to 3 stars per level. |
-| Lighthouse Keeper | Story puzzler — rotate mirrors to redirect light beams onto their targets, and pull pins to drop planks past fire and water and rescue a trapped apprentice, across 15 levels and 5 islands, uncovering a torn logbook as you go. |
+| Lighthouse Keeper | Story puzzler — rotate mirrors to redirect light beams onto their targets, and pull pins to drop planks past fire and water and rescue a trapped apprentice, across 20 levels and 6 islands, uncovering a torn logbook as you go. The last island's levels mix in already-correct "don't touch" mirrors and dead-end columns, so tapping everything stops working. |
 | Key Reader | Scan NFC keys and manage saved entries. |
 
 The full list lives in [`GAME_CATALOG`](app/src/main/java/com/baraka/game/MainActivity.kt) —

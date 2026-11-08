@@ -7,6 +7,8 @@ package com.baraka.game.lighthousekeeper.model
  */
 val GAME_LEVELS: List<AnyLevel> = buildList {
     addAll(LIGHT_LEVELS.filter { it.islandIndex <= 1 })
-    addAll(RESCUE_LEVELS)
-    addAll(LIGHT_LEVELS.filter { it.islandIndex >= 3 })
+    addAll(RESCUE_LEVELS.filter { it.islandIndex == 2 })
+    addAll(LIGHT_LEVELS.filter { it.islandIndex in 3..4 })
+    addAll(RESCUE_LEVELS.filter { it.islandIndex == 5 })
+    addAll(LIGHT_LEVELS.filter { it.islandIndex == 5 })
 }

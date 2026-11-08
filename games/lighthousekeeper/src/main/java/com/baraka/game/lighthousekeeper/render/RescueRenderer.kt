@@ -39,6 +39,7 @@ fun DrawScope.drawRescueScene(
             val topLeft = Offset(ox + c * cell, oy + r * cell)
             when {
                 cellType == RescueCell.SOLID -> drawLedge(topLeft, cell)
+                cellType == RescueCell.WALL -> drawRubble(topLeft, cell)
                 covered -> drawPlank(topLeft, cell)
                 cellType == RescueCell.HAZARD_FIRE -> drawFirePit(topLeft, cell, animPhase)
                 cellType == RescueCell.HAZARD_WATER -> drawWaterPit(topLeft, cell, animPhase)
@@ -54,6 +55,16 @@ private fun DrawScope.drawLedge(topLeft: Offset, cell: Float) {
     drawRect(LightColors.StoneLedgeDark, topLeft, Size(cell, cell))
     drawRect(LightColors.StoneLedge, topLeft, Size(cell, cell * 0.82f))
     drawRect(Color.White.copy(alpha = 0.08f), topLeft, Size(cell, cell * 0.1f))
+}
+
+/** A permanently blocked column - rubble with no plank ever coming, so a dead end reads as one at a glance. */
+private fun DrawScope.drawRubble(topLeft: Offset, cell: Float) {
+    drawRect(Color(0xFF14202B), topLeft, Size(cell, cell))
+    val c = Color(0xFF2B3A48)
+    drawCircle(c, cell * 0.16f, topLeft + Offset(cell * 0.3f, cell * 0.35f))
+    drawCircle(c, cell * 0.12f, topLeft + Offset(cell * 0.62f, cell * 0.6f))
+    drawCircle(c, cell * 0.14f, topLeft + Offset(cell * 0.68f, cell * 0.25f))
+    drawRect(Color.Black.copy(alpha = 0.4f), topLeft, Size(cell, cell), style = androidx.compose.ui.graphics.drawscope.Stroke(width = cell * 0.04f))
 }
 
 private fun DrawScope.drawPlank(topLeft: Offset, cell: Float) {

@@ -1,8 +1,9 @@
 package com.baraka.game.lighthousekeeper.model
 
 /** One cell of a rescue shaft. [SOLID] is always safe to stand on; a hazard cell only becomes
- * safe once the [RescuePin] targeting it has been pulled. */
-enum class RescueCell { SOLID, HAZARD_FIRE, HAZARD_WATER }
+ * safe once the [RescuePin] targeting it has been pulled. [WALL] is permanently impassable
+ * rubble - no pin ever targets it, so a column that runs into one is a dead end. */
+enum class RescueCell { SOLID, HAZARD_FIRE, HAZARD_WATER, WALL }
 
 /**
  * A pin that, when pulled, drops a plank exactly onto ([row], [col]) - which must be a hazard
@@ -37,8 +38,10 @@ data class RescueLevel(
 private val S = RescueCell.SOLID
 private val F = RescueCell.HAZARD_FIRE
 private val W = RescueCell.HAZARD_WATER
+private val X = RescueCell.WALL
 
-/** Builds a level from text rows (top to bottom) of 'S'/'F'/'W', auto-numbering a pin for every hazard cell. */
+/** Builds a level from text rows (top to bottom) of 'S'/'F'/'W'/'X', auto-numbering a pin for
+ * every hazard cell ('X' is a permanent wall and never gets a pin). */
 private fun rescue(
     name: String,
     rowsText: List<String>,
@@ -49,12 +52,14 @@ private fun rescue(
     logBody: String? = null
 ): RescueLevel {
     val columns = rowsText[0].length
-    val grid = rowsText.map { row -> row.map { ch -> if (ch == 'F') F else if (ch == 'W') W else S } }
+    val grid = rowsText.map { row ->
+        row.map { ch -> if (ch == 'F') F else if (ch == 'W') W else if (ch == 'X') X else S }
+    }
     var nextId = 0
     val pins = ArrayList<RescuePin>()
     for (r in grid.indices) {
         for (c in 0 until columns) {
-            if (grid[r][c] != S) pins.add(RescuePin(nextId++, r, c))
+            if (grid[r][c] == F || grid[r][c] == W) pins.add(RescuePin(nextId++, r, c))
         }
     }
     return RescueLevel(name, columns, rowsText.size, grid, heroCol, pins, islandIndex, introText, logTitle, logBody)
@@ -129,5 +134,22 @@ val RESCUE_LEVELS: List<RescueLevel> = listOf(
         introText = "A voice calls up from the dark below. One more floor. Hold on, Finn - I'm almost there.",
         logTitle = "Finn, Safe",
         logBody = "He's just a lamplighter's apprentice from the mainland - fifteen years old, half-starved, and stubborn enough to have walked this whole broken chain alone looking for Grandpa Elias. He's coming with me the rest of the way."
+    ),
+    rescue(
+        name = "The Last Climb",
+        rowsText = listOf(
+            "SSS",
+            "FFF",
+            "XSF",
+            "FSX",
+            "SSS",
+            "FSF",
+            "SXS",
+            "SSS"
+        ),
+        heroCol = 1,
+        islandIndex = 5,
+        introText = "One more climb, Finn says, grinning like it's a dare. Fine - one more climb. But look before you pull; not every column goes all the way down.",
+        logTitle = null, logBody = null
     )
 )
