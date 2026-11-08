@@ -59,8 +59,8 @@ fun BdStartOverlay(bestScore: Int, bestWave: Int, onStart: () -> Unit, onSetting
         BdPanel {
             Text("BASE DEFENDER", color = BdColors.Accent, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                "Hold the line for ${Tuning.TOTAL_WAVES} waves. Your turrets fire on their own;\n" +
-                    "drag anywhere to take aim yourself. Shoot falling power-up crates to grab them.",
+                "Hold the line for ${Tuning.TOTAL_WAVES} waves. Turrets fire on their own but hit harder when you drag to aim.\n" +
+                    "They overheat: tap a hot or jammed turret to vent it. Jammers and medics ignore auto-aim, so drag onto them.",
                 color = BdColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center
             )
             if (bestScore > 0) Text("Best: $bestScore  -  wave $bestWave", color = BdColors.Money, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -87,7 +87,7 @@ fun BdPauseOverlay(onResume: () -> Unit, onShop: () -> Unit, onSettings: () -> U
 }
 
 @Composable
-fun BdEndOverlay(victory: Boolean, engine: BaseDefenderEngine, newBest: Boolean, onAgain: () -> Unit, onSettings: () -> Unit, onExit: () -> Unit) {
+fun BdEndOverlay(victory: Boolean, engine: BaseDefenderEngine, newBest: Boolean, onAgain: () -> Unit, onContinue: () -> Unit, onSettings: () -> Unit, onExit: () -> Unit) {
     BdOverlay {
         Column(
             modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState())
@@ -98,14 +98,15 @@ fun BdEndOverlay(victory: Boolean, engine: BaseDefenderEngine, newBest: Boolean,
                     color = if (victory) BdColors.Good else BdColors.Danger,
                     fontSize = 30.sp, fontWeight = FontWeight.ExtraBold
                 )
-                if (victory) Text("You held the line through all ${Tuning.TOTAL_WAVES} waves.", color = BdColors.Text, fontSize = 15.sp, textAlign = TextAlign.Center)
+                if (victory) Text("You held the line through all ${Tuning.TOTAL_WAVES} waves. Endless mode never stops scaling: how far can you get?", color = BdColors.Text, fontSize = 15.sp, textAlign = TextAlign.Center)
                 StatRow("Score", "${engine.score}", BdColors.Money)
                 StatRow("Wave reached", "${engine.wave}", BdColors.Info)
                 StatRow("Enemies destroyed", "${engine.kills}", BdColors.Good)
                 StatRow("Money earned", "$${engine.moneyEarned}", BdColors.Money)
                 StatRow("Shots fired", "${engine.shotsFired}", BdColors.Text)
                 if (newBest) Text("NEW BEST SCORE!", color = BdColors.Accent, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                BdButton("Play again", onAgain, Modifier.fillMaxWidth(), fontSize = 18.sp)
+                if (victory) BdButton("Keep going (endless)", onContinue, Modifier.fillMaxWidth(), fontSize = 18.sp, container = BdColors.Good)
+                BdButton("Play again", onAgain, Modifier.fillMaxWidth(), fontSize = 18.sp, container = if (victory) BdColors.Chip else BdColors.Accent, content = if (victory) BdColors.Text else BdColors.OnAccent)
                 BdGhostButton("Settings", onSettings, Modifier.fillMaxWidth())
                 BdGhostButton("Exit to hub", onExit, Modifier.fillMaxWidth())
             }

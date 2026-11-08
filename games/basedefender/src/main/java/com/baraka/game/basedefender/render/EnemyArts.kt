@@ -120,6 +120,36 @@ private object HullArt : EnemyArt {
     }
 }
 
+/** Support units: a glowing orb with a spinning ring and an icon for what it does (bolt = EMP, cross = heal). */
+private object OrbArt : EnemyArt {
+    override fun draw(scope: DrawScope, e: Enemy, body: Color, time: Int, path: Path) = with(scope) {
+        val r = e.size * 0.5f
+        val pulse = 0.5f + 0.5f * sin(time * 0.12f + e.phase)
+        drawCircle(body.copy(alpha = 0.18f + 0.14f * pulse), r * 1.7f, Offset(e.x, e.y))
+        drawCircle(lerp(body, DARK, 0.5f), r, Offset(e.x, e.y))
+        drawCircle(body, r * 0.78f, Offset(e.x, e.y))
+        // Orbiting ring segments.
+        for (k in 0 until 3) {
+            val a = time * 0.08f + k * 2.0944f
+            drawCircle(Color.White.copy(alpha = 0.85f), 2.2f, Offset(e.x + cos(a) * r * 1.25f, e.y + sin(a) * r * 1.25f))
+        }
+        if (e.type.healPct > 0f) {
+            drawRoundRect(DARK, Offset(e.x - r * 0.12f, e.y - r * 0.5f), Size(r * 0.24f, r), CornerRadius(1.5f))
+            drawRoundRect(DARK, Offset(e.x - r * 0.5f, e.y - r * 0.12f), Size(r, r * 0.24f), CornerRadius(1.5f))
+        } else {
+            path.rewind()
+            path.moveTo(e.x + r * 0.15f, e.y - r * 0.55f)
+            path.lineTo(e.x - r * 0.3f, e.y + r * 0.05f)
+            path.lineTo(e.x, e.y + r * 0.05f)
+            path.lineTo(e.x - r * 0.15f, e.y + r * 0.55f)
+            path.lineTo(e.x + r * 0.3f, e.y - r * 0.05f)
+            path.lineTo(e.x, e.y - r * 0.05f)
+            path.close()
+            drawPath(path, DARK)
+        }
+    }
+}
+
 private val ARTS: Array<EnemyArt> = Array(EnemyShape.entries.size) { artFor(EnemyShape.entries[it]) }
 
 /** Exhaustive on purpose: a new [EnemyShape] cannot ship without art. */
@@ -128,6 +158,7 @@ private fun artFor(shape: EnemyShape): EnemyArt = when (shape) {
     EnemyShape.DART -> DartArt
     EnemyShape.TANK -> TankArt
     EnemyShape.HULL -> HullArt
+    EnemyShape.ORB -> OrbArt
 }
 
 fun enemyArt(shape: EnemyShape): EnemyArt = ARTS[shape.ordinal]

@@ -29,7 +29,8 @@ data class BdHud(
     val weapon: WeaponType,
     val powerMask: Int,
     val megaCharges: Int,
-    val status: GameStatus
+    val status: GameStatus,
+    val endless: Boolean
 )
 
 /**
@@ -90,6 +91,9 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         private set
     var shotsFired = 0
         private set
+    /** True once the player chose to carry on past the final campaign wave. */
+    var endless = false
+        private set(v) { if (field != v) { field = v; hudDirty = true } }
     var hudDirty = true
 
     // power-up timers (ticks left)
@@ -122,11 +126,12 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
     private var damage = Tuning.BASE_DAMAGE
     private var bulletSpeed = Tuning.BASE_BULLET_SPEED
     private var fireInterval = Tuning.BASE_FIRE_INTERVAL
+    private var cooling = Tuning.BASE_COOLING
 
     // waves
     private var toSpawn = 0
     private var spawnTimer = 0
-    private var bossPending = false
+    private var bossesLeft = 0
     private var waveActive = false
     private var breakTicks = 60
 
@@ -163,12 +168,24 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         time = 0; kills = 0; moneyEarned = 0; shotsFired = 0
         rapidTicks = 0; shieldTicks = 0; slowTicks = 0
         shake = 0f; groundFlash = 0; hapticPulses = 0
-        toSpawn = 0; spawnTimer = 0; bossPending = false; waveActive = false; breakTicks = 60
+        toSpawn = 0; spawnTimer = 0; bossesLeft = 0; waveActive = false; breakTicks = 60
+        endless = false
         aimTicks = 0; touching = false; acc = 0f
         banner = Waves.title(1); bannerTicks = 120
         turrets.add(Turret(TurretRole.forSlot(0)))
         recomputeStats()
         layoutTurrets()
+        hudDirty = true
+    }
+
+    /** After the campaign victory: keep playing. Waves keep scaling with no end, so this is a high-score chase. */
+    fun continueEndless() {
+        if (status != GameStatus.VICTORY) return
+        endless = true
+        wave++
+        status = GameStatus.PLAYING
+        breakTicks = Waves.BREAK_TICKS
+        banner = "ENDLESS MODE"; bannerTicks = 120
         hudDirty = true
     }
 
@@ -187,6 +204,13 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
 
     fun pointerDown(wx: Float, wy: Float) {
         if (status != GameStatus.PLAYING) return
+        // Tapping a hot, jammed or EMP'd turret vents it instead of aiming.
+        if (wy > groundY - 50f) {
+            for (i in turrets.indices) {
+                val t = turrets[i]
+                if (kotlin.math.abs(wx - t.x) < 32f && ventTurret(t)) return
+            }
+        }
         touching = true
         aimX = wx; aimY = wy; aimTicks = 30
         // Tapping a falling power-up grabs it.
@@ -200,6 +224,32 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
                 break
             }
         }
+    }
+
+    /** @return true if the tap did something (so it should not also move the aim). */
+    private fun ventTurret(t: Turret): Boolean {
+        val cool = Color(0xFF80DEEA)
+        when {
+            t.jam > 0 -> {
+                t.jam = 0; t.heat = 40f
+                particles.burst(t.x, groundY - 14f, cool, 12, 3f, 3f)
+                texts.add("Unjammed", t.x, groundY - 40f, cool)
+            }
+            t.emp > 0 -> {
+                t.emp = 0
+                particles.ring(t.x, groundY - 10f, Color(0xFFD4E157), 30f)
+                texts.add("Rebooted", t.x, groundY - 40f, Color(0xFFD4E157))
+            }
+            t.heat >= Tuning.VENT_MIN_HEAT -> {
+                t.heat = Tuning.VENT_RESULT_HEAT
+                t.overdrive = Tuning.OVERDRIVE_TICKS
+                particles.burst(t.x, groundY - 14f, cool, 14, 3.2f, 3f)
+                particles.ring(t.x, groundY - 14f, cool, 34f)
+                texts.add("VENT!", t.x, groundY - 40f, cool, true)
+            }
+            else -> return false
+        }
+        return true
     }
 
     fun pointerMove(wx: Float, wy: Float) {
@@ -230,7 +280,7 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
 
     fun makeHud(): BdHud {
         hudDirty = false
-        return BdHud(money, lives, wave, score, turrets.size, weapon, powerMask(), megaCharges, status)
+        return BdHud(money, lives, wave, score, turrets.size, weapon, powerMask(), megaCharges, status, endless)
     }
 
     // ------------------------------------------------------------------ debug hooks (real code paths)
@@ -259,14 +309,18 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
     }
 
     fun debugJumpToWave(target: Int) {
-        wave = target.coerceIn(1, Tuning.TOTAL_WAVES)
+        wave = max(1, target)
+        if (wave > Tuning.TOTAL_WAVES) endless = true
         for (i in enemies.indices) enemyPool.release(enemies[i])
         enemies.clear()
         waveActive = false
         toSpawn = 0
+        bossesLeft = 0
         breakTicks = 30
         banner = Waves.title(wave); bannerTicks = 120
     }
+
+    fun debugOverheat() { for (i in turrets.indices) turrets[i].heat = Tuning.MAX_HEAT - 1f }
 
     fun debugSkipWave() { debugJumpToWave(wave + 1) }
 
@@ -301,11 +355,11 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
             return
         }
         if (!waveActive) return
-        if (toSpawn > 0 || bossPending) {
+        if (toSpawn > 0 || bossesLeft > 0) {
             val half = Waves.enemyCount(wave) / 2
-            if (bossPending && toSpawn <= half) {
+            if (bossesLeft > 0 && toSpawn <= half) {
                 Waves.bossFor(wave)?.let { spawnEnemy(it) }
-                bossPending = false
+                bossesLeft--
             }
             spawnTimer--
             if (toSpawn > 0 && spawnTimer <= 0) {
@@ -322,7 +376,7 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         waveActive = true
         toSpawn = Waves.enemyCount(wave)
         spawnTimer = 20
-        bossPending = Waves.bossFor(wave) != null
+        bossesLeft = if (Waves.bossFor(wave) != null) Waves.bossCount(wave) else 0
         banner = Waves.title(wave)
         bannerTicks = 110
     }
@@ -333,7 +387,7 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         money += bonus
         moneyEarned += bonus
         score += bonus
-        if (wave >= Tuning.TOTAL_WAVES) {
+        if (wave >= Tuning.TOTAL_WAVES && !endless) {
             status = GameStatus.VICTORY
             return
         }
@@ -343,13 +397,15 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         bannerTicks = 110
     }
 
-    private fun spawnEnemy(type: EnemyType) {
+    /** Spawns at a random x above the screen, or at ([atX], [atY]) for splits and summons. */
+    private fun spawnEnemy(type: EnemyType, atX: Float = -1f, atY: Float = 0f) {
         if (enemies.size >= Tuning.MAX_ENEMIES) return
         val e = enemyPool.obtain()
         e.type = type
         e.size = type.size
-        e.x = e.size / 2f + rng.nextFloat() * (Tuning.WORLD_W - e.size)
-        e.y = -e.size
+        e.x = if (atX >= 0f) atX.coerceIn(e.size / 2f, Tuning.WORLD_W - e.size / 2f) else e.size / 2f + rng.nextFloat() * (Tuning.WORLD_W - e.size)
+        e.y = if (atX >= 0f) atY else -e.size
+        e.timer = 0
         e.maxHp = Waves.baseHealth(wave) * type.hpMult
         e.hp = e.maxHp
         e.speed = Waves.baseSpeed(wave) * type.speedMult
@@ -376,6 +432,19 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
             if (t.cooldown > 0f) t.cooldown -= 1f
             t.recoil *= 0.8f
             if (t.flash > 0) t.flash--
+            if (t.overdrive > 0) t.overdrive--
+            if (t.emp > 0) t.emp--
+            if (t.jam > 0) {
+                t.jam--
+                if (t.jam == 0) t.heat = Tuning.JAM_RESTART_HEAT
+                if (t.jam % 12 == 0) particles.spark(t.x + (rng.nextFloat() - 0.5f) * 20f, groundY - 18f, 0f, -0.7f, Color(0xFF9E9E9E))
+            } else if (t.heat > 0f) {
+                t.heat = max(0f, t.heat - cooling)
+            }
+            if (t.disabled) {
+                t.angle *= 0.95f
+                continue
+            }
 
             var has = false
             var tx = 0f
@@ -397,7 +466,7 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
                 var desired = atan2(tx - t.x, pivotY - ty)
                 desired = desired.coerceIn(-1.45f, 1.45f)
                 t.angle += (desired - t.angle) * 0.3f
-                if (t.cooldown <= 0f && kotlin.math.abs(desired - t.angle) < 0.1f) fire(t)
+                if (t.cooldown <= 0f && kotlin.math.abs(desired - t.angle) < 0.1f) fire(t, manual)
             } else {
                 t.angle *= 0.92f
             }
@@ -406,13 +475,13 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
 
     private fun effectiveBulletSpeed(t: Turret): Float = bulletSpeed * weapon.speedMult
 
-    /** Nearest threat, with a bonus for enemies already low on the screen; each base's own x makes bases choose differently. */
+    /** Nearest threat (support units are skipped on purpose: the player has to aim at those), with a bonus for enemies already low on the screen; each base's own x makes bases choose differently. */
     private fun pickTarget(t: Turret): Enemy? {
         var best: Enemy? = null
         var bestScore = Float.MAX_VALUE
         for (i in enemies.indices) {
             val e = enemies[i]
-            if (e.y < 0f || e.hp <= 0f) continue
+            if (e.y < 0f || e.hp <= 0f || e.type.support) continue
             val dx = e.x - t.x
             val dy = e.y - pivotY
             val s = sqrt(dx * dx + dy * dy) - e.y * 0.6f
@@ -421,12 +490,13 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         return best
     }
 
-    private fun fire(t: Turret) {
+    private fun fire(t: Turret, manual: Boolean) {
         val role = t.role
         val mega = megaCharges > 0
         val pellets = if (mega) 1 else role.pellets
         val speed = bulletSpeed * weapon.speedMult
-        val dmg = damage * weapon.damageMult * role.damageMult * (if (mega) 3f else 1f)
+        val dmg = damage * weapon.damageMult * role.damageMult * (if (mega) 3f else 1f) *
+            (if (manual) 1f else Tuning.AUTO_DAMAGE_MULT) * (if (t.overdrive > 0) Tuning.OVERDRIVE_DAMAGE else 1f)
         for (p in 0 until pellets) {
             if (bullets.size >= Tuning.MAX_BULLETS) break
             var a = t.angle + (p - (pellets - 1) * 0.5f) * role.spread
@@ -452,6 +522,13 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         t.recoil = 6f
         t.flash = 5
         shotsFired += pellets
+        t.heat += role.heat
+        if (t.heat >= Tuning.MAX_HEAT) {
+            t.heat = Tuning.MAX_HEAT
+            t.jam = Tuning.JAM_TICKS
+            particles.burst(t.x, groundY - 16f, Color(0xFFBDBDBD), 10, 2f, 4f)
+            texts.add("OVERHEAT", t.x, groundY - 40f, Color(0xFFFF7043), true)
+        }
     }
 
     private fun fireIntervalFor(role: TurretRole): Float {
@@ -564,6 +641,10 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         score += (10 * t.rewardMult).toInt()
         money += e.reward
         moneyEarned += e.reward
+        val child = t.splitInto
+        if (child != null) {
+            for (k in 0 until t.splitCount) spawnEnemy(child, e.x + (k - (t.splitCount - 1) * 0.5f) * 14f, e.y)
+        }
         val boss = t.leakDamage > 1
         particles.burst(e.x, e.y, t.color, if (settings.reducedEffects) 6 else (if (boss) 34 else 14), if (boss) 4.5f else 3f, if (boss) 5f else 3.5f)
         particles.ring(e.x, e.y, t.color, e.size * 0.9f, 22)
@@ -591,6 +672,7 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
                 if (e.burn % 6 == 0) particles.spark(e.x + (rng.nextFloat() - 0.5f) * e.size * 0.6f, e.y - e.size * 0.3f, 0f, -0.8f, Color(0xFFFFB74D))
             }
             if (e.flash > 0) e.flash--
+            runAbilities(e)
             e.y += spd
             e.x += sin((time + e.phase * 10f) * 0.06f) * e.type.sway
             val half = e.size * 0.5f
@@ -606,6 +688,52 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
             }
         }
         if (lives <= 0 && status == GameStatus.PLAYING) status = GameStatus.GAME_OVER
+    }
+
+    /** Timed enemy behaviours, driven purely by the type's flags. */
+    private fun runAbilities(e: Enemy) {
+        val t = e.type
+        if (e.y < 0f) return
+        e.timer++
+        if (t.emp > 0 && e.timer >= t.emp) {
+            e.timer = 0
+            var best: Turret? = null
+            var bestD = Float.MAX_VALUE
+            for (k in turrets.indices) {
+                val tu = turrets[k]
+                if (tu.emp > 0) continue
+                val d = kotlin.math.abs(tu.x - e.x)
+                if (d < bestD) { bestD = d; best = tu }
+            }
+            if (best != null) {
+                best.emp = Tuning.EMP_TICKS
+                particles.ring(best.x, groundY - 12f, t.color, 34f, 24)
+                particles.burst(best.x, groundY - 14f, t.color, 12, 3f, 3f)
+                particles.ring(e.x, e.y, t.color, 40f, 16)
+                texts.add("EMP!", best.x, groundY - 40f, t.color, true)
+                shake = min(10f, shake + 2f)
+            }
+        }
+        if (t.healPct > 0f && e.timer % 60 == 0) {
+            val r2 = t.healRadius * t.healRadius
+            for (k in enemies.indices) {
+                val o = enemies[k]
+                if (o === e || o.hp >= o.maxHp) continue
+                val dx = o.x - e.x
+                val dy = o.y - e.y
+                if (dx * dx + dy * dy < r2) {
+                    o.hp = min(o.maxHp, o.hp + o.maxHp * t.healPct)
+                    particles.spark(o.x, o.y - o.size * 0.4f, 0f, -1f, t.color)
+                }
+            }
+            particles.ring(e.x, e.y, t.color, t.healRadius * 0.5f, 20)
+        }
+        val summon = t.summon
+        if (summon != null && e.timer % t.summonEvery == 0) {
+            spawnEnemy(summon, e.x - 14f, e.y)
+            spawnEnemy(summon, e.x + 14f, e.y)
+            particles.ring(e.x, e.y, t.color, e.size, 18)
+        }
     }
 
     private fun leak(e: Enemy) {
@@ -701,5 +829,6 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         damage = Tuning.BASE_DAMAGE + levels[UpgradeType.DAMAGE.ordinal] * Tuning.DAMAGE_PER_LEVEL
         bulletSpeed = Tuning.BASE_BULLET_SPEED + levels[UpgradeType.BULLET_SPEED.ordinal] * Tuning.SPEED_PER_LEVEL
         fireInterval = Tuning.BASE_FIRE_INTERVAL * Tuning.FIRE_RATE_FACTOR.pow(levels[UpgradeType.FIRE_RATE.ordinal])
+        cooling = Tuning.BASE_COOLING + levels[UpgradeType.COOLANT.ordinal] * Tuning.COOLING_PER_LEVEL
     }
 }

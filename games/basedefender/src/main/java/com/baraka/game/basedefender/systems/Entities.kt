@@ -35,6 +35,8 @@ class Enemy {
     var freeze = 0
     var flash = 0
     var phase = 0f
+    /** Counts up for timed behaviours (EMP, healing, summoning). */
+    var timer = 0
 }
 
 class Bullet {
@@ -64,4 +66,13 @@ class Turret(val role: TurretRole) {
     var cooldown = 0f
     var recoil = 0f
     var flash = 0
+    /** 0..MAX_HEAT. At the top the turret jams for [jam] ticks until it cools or the player vents it. */
+    var heat = 0f
+    var jam = 0
+    /** Ticks left disabled by a Jammer's EMP. */
+    var emp = 0
+    /** Ticks left of the damage bonus earned by a well-timed vent. */
+    var overdrive = 0
+
+    val disabled: Boolean get() = jam > 0 || emp > 0
 }

@@ -32,6 +32,20 @@ object Tuning {
     const val BASE_FIRE_INTERVAL = 28f
     const val FIRE_RATE_FACTOR = 0.85f
     const val MIN_FIRE_INTERVAL = 5f
+
+    // Overheating: every shot adds heat, resting turrets cool, and a turret at 100 jams until the player vents it.
+    const val MAX_HEAT = 100f
+    const val BASE_COOLING = 0.3f
+    const val COOLING_PER_LEVEL = 0.08f
+    const val JAM_TICKS = 240
+    const val JAM_RESTART_HEAT = 60f
+    const val VENT_MIN_HEAT = 55f
+    const val VENT_RESULT_HEAT = 15f
+    const val OVERDRIVE_TICKS = 180
+    const val OVERDRIVE_DAMAGE = 1.3f
+    const val EMP_TICKS = 180
+    /** Turrets the engine aims for you hit softer than turrets you aim yourself, so leaving the phone alone is a losing plan. */
+    const val AUTO_DAMAGE_MULT = 0.75f
 }
 
 enum class GameStatus { PLAYING, GAME_OVER, VICTORY }
@@ -66,12 +80,14 @@ enum class TurretRole(
     val jitter: Float = 0f,
     val pierce: Int = 0,
     val barrel: Float = 26f,
-    val barrelWidth: Float = 7f
+    val barrelWidth: Float = 7f,
+    /** Heat added per shot; tuned so every role overheats after roughly the same time of steady fire. */
+    val heat: Float = 14f
 ) {
-    CANNON("Cannon", Color(0xFFFFC107), 1f, 1f),
-    GATLING("Gatling", Color(0xFF66BB6A), 0.4f, 0.45f, jitter = 0.07f, barrel = 24f, barrelWidth = 6f),
-    SCATTER("Scatter", Color(0xFFFF8A65), 1.3f, 0.55f, pellets = 3, spread = 0.2f, barrel = 20f, barrelWidth = 10f),
-    SNIPER("Sniper", Color(0xFF64B5F6), 2.2f, 2.4f, pierce = 2, barrel = 34f, barrelWidth = 5f);
+    CANNON("Cannon", Color(0xFFFFC107), 1f, 1f, heat = 14f),
+    GATLING("Gatling", Color(0xFF66BB6A), 0.4f, 0.45f, jitter = 0.07f, barrel = 24f, barrelWidth = 6f, heat = 5f),
+    SCATTER("Scatter", Color(0xFFFF8A65), 1.3f, 0.55f, pellets = 3, spread = 0.2f, barrel = 20f, barrelWidth = 10f, heat = 18f),
+    SNIPER("Sniper", Color(0xFF64B5F6), 2.2f, 2.4f, pierce = 2, barrel = 34f, barrelWidth = 5f, heat = 30f);
 
     companion object {
         /** The role of the n-th base bought (0 = the starting base). */
@@ -80,11 +96,16 @@ enum class TurretRole(
 }
 
 /** Art families. A new family needs one entry in `EnemyArts.artFor` (the `when` there is exhaustive on purpose). */
-enum class EnemyShape { BLOB, DART, TANK, HULL }
+enum class EnemyShape { BLOB, DART, TANK, HULL, ORB }
 
 /**
- * @property minWave first wave it can spawn in; @property weight relative spawn chance (0 = scripted, e.g. boss).
+ * @property minWave first wave it can spawn in; @property weight relative spawn chance (0 = scripted: boss, summons, splits).
  * @property sway sideways wobble; @property leakDamage lives lost if it reaches the ground.
+ * Behaviour flags (all optional, all read by the engine, never switched on by name):
+ * @property support auto-aim ignores it, so the player must drag onto it; @property emp ticks between EMP pulses that
+ * disable the nearest turret; @property healPct/@property healRadius heal nearby enemies each second;
+ * @property splitInto/@property splitCount what it breaks into; @property summon/@property summonEvery what it calls in.
+ * Order matters: a type must be declared after any type it refers to.
  */
 enum class EnemyType(
     val label: String,
@@ -97,12 +118,24 @@ enum class EnemyType(
     val rewardMult: Float,
     val size: Float,
     val sway: Float = 0.2f,
-    val leakDamage: Int = 1
+    val leakDamage: Int = 1,
+    val support: Boolean = false,
+    val emp: Int = 0,
+    val healPct: Float = 0f,
+    val healRadius: Float = 0f,
+    val splitInto: EnemyType? = null,
+    val splitCount: Int = 0,
+    val summon: EnemyType? = null,
+    val summonEvery: Int = 0
 ) {
     BASIC("Grunt", EnemyShape.BLOB, Color(0xFFEF5350), 1, 10, 1f, 1f, 1f, 28f),
     FAST("Raider", EnemyShape.DART, Color(0xFF26C6DA), 3, 4, 0.7f, 1.8f, 1.2f, 22f, sway = 0.7f),
     ARMORED("Tank", EnemyShape.TANK, Color(0xFFAB47BC), 5, 3, 2.5f, 0.6f, 1.8f, 34f, sway = 0.05f),
-    BOSS("Overlord", EnemyShape.HULL, Color(0xFFFF7043), 99, 0, 14f, 0.35f, 12f, 56f, sway = 0.05f, leakDamage = 3)
+    SWARMLING("Swarmling", EnemyShape.BLOB, Color(0xFFFF8A65), 99, 0, 0.25f, 1.6f, 0.3f, 16f, sway = 0.5f),
+    JAMMER("Jammer", EnemyShape.ORB, Color(0xFFD4E157), 6, 2, 0.9f, 0.7f, 2.2f, 26f, sway = 0.4f, support = true, emp = 240),
+    HEALER("Medic", EnemyShape.ORB, Color(0xFF69F0AE), 8, 2, 1.1f, 0.55f, 2.2f, 26f, sway = 0.3f, support = true, healPct = 0.05f, healRadius = 80f),
+    SPLITTER("Splitter", EnemyShape.BLOB, Color(0xFFFFB74D), 10, 3, 2f, 0.8f, 1.5f, 36f, splitInto = SWARMLING, splitCount = 3),
+    BOSS("Overlord", EnemyShape.HULL, Color(0xFFFF7043), 99, 0, 14f, 0.35f, 12f, 56f, sway = 0.05f, leakDamage = 3, summon = SWARMLING, summonEvery = 300)
 }
 
 enum class PowerUpType(val label: String, val letter: String, val color: Color, val duration: Int) {
@@ -125,5 +158,6 @@ enum class UpgradeType(
     FIRE_RATE("Fire rate", "Every turret reloads 15% faster", 150, 1.4f, 12),
     BULLET_SPEED("Bullet speed", "Shots fly faster and miss less", 120, 1.3f, 10),
     EXTRA_BASE("New turret", "Adds a turret with a new role", 120, 1.7f, Tuning.MAX_BASES - 1),
+    COOLANT("Coolant", "Turrets cool 25% faster and overheat later", 90, 1.3f, 8),
     REPAIR("Repair", "Restore one life", 80, 1.2f, 20)
 }

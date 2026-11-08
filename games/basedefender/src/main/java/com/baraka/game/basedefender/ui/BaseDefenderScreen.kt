@@ -136,7 +136,7 @@ fun BaseDefenderScreen() {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             HudBar(hud, onPause = { if (phase == Phase.PLAYING) paused = true })
             LinearProgressIndicator(
-                progress = { ((hud.wave - 1).coerceAtLeast(0).toFloat() / Tuning.TOTAL_WAVES).coerceIn(0f, 1f) },
+                progress = { if (hud.endless) 1f else ((hud.wave - 1).coerceAtLeast(0).toFloat() / Tuning.TOTAL_WAVES).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth().height(5.dp),
                 color = BdColors.Info,
                 trackColor = BdColors.Chip
@@ -187,6 +187,12 @@ fun BaseDefenderScreen() {
                 engine = engine,
                 newBest = newBest,
                 onAgain = { restart() },
+                onContinue = {
+                    engine.continueEndless()
+                    hud = engine.makeHud()
+                    recorded = false
+                    newBest = false
+                },
                 onSettings = { showSettings = true },
                 onExit = exitGame
             )
@@ -218,7 +224,7 @@ private fun HudBar(hud: com.baraka.game.basedefender.systems.BdHud, onPause: () 
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Stat("WAVE", "${hud.wave}/${Tuning.TOTAL_WAVES}", BdColors.Text)
+            Stat("WAVE", if (hud.endless) "${hud.wave} (endless)" else "${hud.wave}/${Tuning.TOTAL_WAVES}", BdColors.Text)
             Stat("MONEY", "$${hud.money}", BdColors.Money)
             Stat("LIVES", hearts(hud.lives), BdColors.Danger)
             Stat("SCORE", "${hud.score}", BdColors.Info)

@@ -151,7 +151,36 @@ class BaseDefenderRenderer {
             drawCircle(Color(0xFF455872), 13f, Offset(t.x, pivotY))
             drawCircle(role.color, 6f, Offset(t.x, pivotY))
             drawCircle(Color.White.copy(alpha = 0.25f), 3f, Offset(t.x - 3f, pivotY - 3f))
+            drawHeat(e, t.x, ground, t.heat, t.jam, t.emp, t.overdrive)
             if (e.shieldTicks > 0) drawShield(e, t.x, pivotY + 8f)
+        }
+    }
+
+    /** Heat gauge under each bunker. Jammed and EMP'd turrets flash a TAP prompt: tapping them is how you fix them. */
+    private fun DrawScope.drawHeat(e: BaseDefenderEngine, x: Float, ground: Float, heat: Float, jam: Int, emp: Int, overdrive: Int) {
+        val ratio = (heat / Tuning.MAX_HEAT).coerceIn(0f, 1f)
+        val top = ground + 22f
+        drawRoundRect(Color(0xFF10162B), Offset(x - 22f, top), Size(44f, 6f), CornerRadius(3f))
+        val fill = when {
+            overdrive > 0 -> Color(0xFF80DEEA)
+            ratio < 0.5f -> lerp(Color(0xFF66BB6A), Color(0xFFFFCA28), ratio * 2f)
+            else -> lerp(Color(0xFFFFCA28), Color(0xFFFF5252), (ratio - 0.5f) * 2f)
+        }
+        drawRoundRect(fill, Offset(x - 22f, top), Size(44f * ratio, 6f), CornerRadius(3f))
+        val flashOn = (e.time / 8) % 2 == 0
+        val label: String? = when {
+            jam > 0 -> if (flashOn) "JAM - TAP" else "JAM"
+            emp > 0 -> if (flashOn) "EMP - TAP" else "EMP"
+            ratio >= Tuning.VENT_MIN_HEAT / Tuning.MAX_HEAT -> if (flashOn) "TAP TO VENT" else null
+            else -> null
+        }
+        if (label != null) {
+            textPaint.color = if (emp > 0 && jam == 0) android.graphics.Color.rgb(212, 225, 87) else android.graphics.Color.rgb(255, 112, 67)
+            textPaint.textSize = 10f
+            drawIntoCanvas { it.nativeCanvas.drawText(label, x, top + 18f, textPaint) }
+        }
+        if (jam > 0 || emp > 0) {
+            drawRoundRect(Color(0xAA000000), Offset(x - 25f, ground - 16f), Size(50f, 34f), CornerRadius(7f))
         }
     }
 

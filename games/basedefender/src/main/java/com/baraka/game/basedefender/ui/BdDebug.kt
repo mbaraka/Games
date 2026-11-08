@@ -28,6 +28,7 @@ fun baseDefenderDebugSections(engine: BaseDefenderEngine, repo: BdRepository, re
         listOf(
             DebugItem.Toggle("God mode (no life loss)", engine.godMode) { engine.godMode = it; refresh() },
             DebugItem.Action("Full lives") { engine.debugHeal() },
+            DebugItem.Action("Overheat all turrets") { engine.debugOverheat() },
             DebugItem.Action("Kill all enemies") { engine.debugKillAll() },
             DebugItem.Action("Skip to next wave") { engine.debugSkipWave() },
             DebugItem.Toggle("Slow motion x0.4", engine.timeScale < 1f) { engine.timeScale = if (it) 0.4f else 1f; refresh() },
@@ -36,7 +37,7 @@ fun baseDefenderDebugSections(engine: BaseDefenderEngine, repo: BdRepository, re
     ),
     DebugSection(
         "Jump to wave",
-        (listOf(1, 3, 5, 10, 15, Tuning.TOTAL_WAVES)).map { w -> DebugItem.Action("Wave $w") { engine.debugJumpToWave(w) } }
+        (listOf(1, 6, 8, 10, 15, Tuning.TOTAL_WAVES, 25, 30)).map { w -> DebugItem.Action("Wave $w") { engine.debugJumpToWave(w) } }
     ),
     DebugSection(
         "Spawn enemy",
