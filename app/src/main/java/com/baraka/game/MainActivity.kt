@@ -93,7 +93,6 @@ class MainActivity : ComponentActivity() {
             GameTheme {
                 GameSelectionScreen(
                     onGameSelected = { entry ->
-                        GamePlayStats.recordPlay(this, entry.id)
                         ParentalControls.startSession(this)
                         startActivity(Intent(this, entry.activityClass))
                     }
@@ -106,13 +105,12 @@ class MainActivity : ComponentActivity() {
 /**
  * A single entry point for adding a new game to the hub: append one [GameCatalogEntry] to
  * [GAME_CATALOG] with its own launcher Activity. No enum, no `when` branch, and no other
- * file needs to change — "Most Played" / alphabetical sorting and play-count tracking all
- * key off [GameCatalogEntry.id] automatically.
+ * file needs to change — alphabetical sorting and favorites all key off
+ * [GameCatalogEntry.id] automatically.
  */
 data class GameCatalogEntry(
     val id: String,
     val title: String,
-    val description: String,
     val color: Color,
     /** The mini scene drawn on the hub's grid tile — see GameGrid.kt and HubTileArtShapes.kt. Pick something that reads as this game's subject, not its genre. */
     val icon: HubTileArt,
@@ -127,7 +125,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "road_rush",
         title = "Road Rush",
-        description = "Retro arcade-style vertical racer — shift lanes to dodge oncoming traffic before you run out of lives.",
         color = Color(0xFFE53935),
         icon = HubTileArt.RoadRush,
         activityClass = RoadRushActivity::class.java,
@@ -136,7 +133,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "breakout",
         title = "Brick Blitz",
-        description = "Retro arcade-style paddle & ball — smash every brick, catch power-ups, climb the levels.",
         color = Color(0xFF4FC3F7),
         icon = HubTileArt.Breakout,
         activityClass = BreakoutActivity::class.java,
@@ -145,7 +141,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "space_invaders",
         title = "Star Invasion",
-        description = "Retro arcade-style alien shooter — hold the line behind your bunkers as the formation marches down.",
         color = Color(0xFF66BB6A),
         icon = HubTileArt.SpaceInvaders,
         activityClass = SpaceInvadersActivity::class.java,
@@ -154,7 +149,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "missile_command",
         title = "Silo Defense",
-        description = "Retro arcade-style defense — tap to detonate interceptors and save your cities from the falling missiles.",
         color = Color(0xFFFF7043),
         icon = HubTileArt.MissileCommand,
         activityClass = MissileCommandActivity::class.java,
@@ -163,7 +157,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "snake",
         title = "Snake",
-        description = "Retro arcade-style classic — swipe to turn, eat fruit, don't hit the walls or yourself.",
         color = Color(0xFF66BB6A),
         icon = HubTileArt.Snake,
         activityClass = SnakeActivity::class.java,
@@ -172,7 +165,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "asteroids",
         title = "Rock Blaster",
-        description = "Retro arcade-style vector shooter — rotate, thrust and blast drifting rocks that split as you hit them.",
         color = Color(0xFF9E9E9E),
         icon = HubTileArt.Asteroids,
         activityClass = AsteroidsActivity::class.java,
@@ -181,7 +173,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "knight_survivor",
         title = "Knight Survivor",
-        description = "Arena survivor — auto-attack hordes, level up, and outlast the clock!",
         color = Color(0xFF7B1FA2),
         icon = HubTileArt.KnightSurvivor,
         activityClass = KnightSurvivorActivity::class.java,
@@ -190,7 +181,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "number_corridor",
         title = "Number Corridor",
-        description = "Forward-scrolling shooter — blast obstacle walls, grab +/-/x/÷ buff walls for damage, fire rate, and squad size.",
         color = Color(0xFF00ACC1),
         icon = HubTileArt.NumberCorridor,
         activityClass = NumberCorridorActivity::class.java,
@@ -199,7 +189,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "clash_decks",
         title = "Clash Decks",
-        description = "Card duel vs computer — Attack, Defense, Support, and status-effect tactics.",
         color = Color(0xFF3949AB),
         icon = HubTileArt.ClashDecks,
         activityClass = ClashDecksActivity::class.java,
@@ -209,7 +198,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "memory_match",
         title = "Memory Match",
-        description = "Find matching pairs of gaming cards!",
         color = Color(0xFF2196F3),
         icon = HubTileArt.MemoryMatch,
         activityClass = MemoryMatchGame::class.java,
@@ -218,7 +206,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "number_cruncher",
         title = "Number Cruncher",
-        description = "Combine numbers to reach the target!",
         color = Color(0xFFFF6B6B),
         icon = HubTileArt.NumberCruncher,
         activityClass = NumberCruncherGame::class.java,
@@ -227,7 +214,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "snakes_ladders",
         title = "Snakes & Ladders",
-        description = "2D board — 2–6 players, each human or CPU.",
         color = Color(0xFF00897B),
         icon = HubTileArt.SnakesLadders,
         activityClass = SnakeLadderActivity::class.java,
@@ -237,7 +223,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "base_defender",
         title = "Base Defender",
-        description = "Defend your base! Aim and shoot at incoming enemies!",
         color = Color(0xFFFF5722),
         icon = HubTileArt.BaseDefender,
         activityClass = BaseDefenderGame::class.java,
@@ -246,7 +231,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "battleship",
         title = "Fleet Duel",
-        description = "Local 2 players or vs computer — place fleets, then take turns firing.",
         color = Color(0xFF0277BD),
         icon = HubTileArt.Battleship,
         activityClass = BattleShipActivity::class.java,
@@ -256,7 +240,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "train_survivor",
         title = "Train Survivor",
-        description = "Ride an armored train through zombie hordes - earn coins, upgrade the train and its gunners.",
         color = Color(0xFF8B0000),
         icon = HubTileArt.TrainSurvivor,
         activityClass = TrainSurvivorActivity::class.java,
@@ -266,7 +249,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "dreadnought",
         title = "Dreadnought",
-        description = "Command a battleship - steer, aim your turrets, lead your shots and sink waves of destroyers, submarines, cruisers and carriers.",
         color = Color(0xFF2E5E7E),
         icon = HubTileArt.Dreadnought,
         activityClass = DreadnoughtActivity::class.java,
@@ -275,7 +257,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "tunnel_crew",
         title = "Tunnel Crew",
-        description = "Lemmings-style puzzler - give your tiny crew skills (dig, build, bash, climb...) to guide them safely to the exit.",
         color = Color(0xFF8D6E63),
         icon = HubTileArt.TunnelCrew,
         activityClass = TunnelCrewActivity::class.java,
@@ -284,7 +265,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "minesweeper",
         title = "Minesweeper",
-        description = "Classic solo Minesweeper, plus two-phone Bluetooth play - clear the board together or race for cells.",
         color = Color(0xFF4DD0E1),
         icon = HubTileArt.Minesweeper,
         activityClass = MinesweeperActivity::class.java,
@@ -294,7 +274,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "crate_crew",
         title = "Crate Crew",
-        description = "Classic box-pushing puzzler - push every crate onto its target across 13 hand-verified levels. Undo anytime.",
         color = Color(0xFFC9892F),
         icon = HubTileArt.CrateCrew,
         activityClass = CrateCrewActivity::class.java,
@@ -303,7 +282,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "arc_shot",
         title = "Arc Shot",
-        description = "Slingshot physics puzzler - drag back to aim, arc your shot over obstacles and land it on the target in as few tries as possible.",
         color = Color(0xFFE05353),
         icon = HubTileArt.ArcShot,
         activityClass = ArcShotActivity::class.java,
@@ -312,7 +290,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "lighthouse_keeper",
         title = "Lighthouse Keeper",
-        description = "Story puzzler - rotate mirrors to redirect each beam onto its target and relight a chain of lighthouses, uncovering a torn logbook as you go.",
         color = Color(0xFFFFD75E),
         icon = HubTileArt.LighthouseKeeper,
         activityClass = LighthouseKeeperActivity::class.java,
@@ -321,7 +298,6 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     GameCatalogEntry(
         id = "key_reader",
         title = "Key Reader",
-        description = "Scan NFC keys and manage saved entries.",
         color = Color(0xFF2E7D32),
         icon = HubTileArt.KeyReader,
         activityClass = KeyReaderActivity::class.java,
@@ -329,25 +305,22 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
     )
 ).filter { entry -> entry.id != "key_reader" || BuildConfig.DEBUG }
 
-private const val MOST_PLAYED_COUNT = 5
-
 @Composable
 fun GameSelectionScreen(onGameSelected: (GameCatalogEntry) -> Unit) {
     val context = LocalContext.current
     val gameIds = remember(GAME_CATALOG) { GAME_CATALOG.map { it.id } }
-    var playCounts by remember { mutableStateOf(GamePlayStats.getCounts(context, gameIds)) }
+    var favoriteIds by remember { mutableStateOf(GameFavorites.getFavorites(context, gameIds)) }
     var remainingMinutes by remember { mutableStateOf(ParentalControls.getRemainingMinutes(context)) }
     var showPinPrompt by remember { mutableStateOf(false) }
     var showParentSettings by remember { mutableStateOf(false) }
 
-    // Re-read play counts and fold the just-finished game's playtime into today's usage
-    // whenever the screen resumes (e.g. after returning from a game).
+    // Fold the just-finished game's playtime into today's usage whenever the screen
+    // resumes (e.g. after returning from a game).
     DisposableEffect(Unit) {
         val lifecycleOwner = context as? LifecycleOwner
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 ParentalControls.endSession(context)
-                playCounts = GamePlayStats.getCounts(context, gameIds)
                 remainingMinutes = ParentalControls.getRemainingMinutes(context)
             }
         }
@@ -376,13 +349,15 @@ fun GameSelectionScreen(onGameSelected: (GameCatalogEntry) -> Unit) {
     var selectedGenre by remember { mutableStateOf<GameGenre?>(null) }
     val genreFiltered = selectedGenre?.let { genre -> GAME_CATALOG.filter { genre in it.genres }.sortedBy { it.title } }
 
-    val mostPlayed = GAME_CATALOG
-        .filter { (playCounts[it.id] ?: 0) > 0 }
-        .sortedWith(compareByDescending<GameCatalogEntry> { playCounts[it.id] ?: 0 }.thenBy { it.title })
-        .take(MOST_PLAYED_COUNT)
-    val mostPlayedIds = mostPlayed.map { it.id }.toSet()
+    val toggleFavorite: (GameCatalogEntry) -> Unit = { entry ->
+        GameFavorites.toggleFavorite(context, entry.id)
+        favoriteIds = GameFavorites.getFavorites(context, gameIds)
+    }
+    val favorites = GAME_CATALOG
+        .filter { it.id in favoriteIds }
+        .sortedBy { it.title }
     val remainingGames = GAME_CATALOG
-        .filterNot { it.id in mostPlayedIds }
+        .filterNot { it.id in favoriteIds }
         .sortedBy { it.title }
 
     Scaffold(
@@ -466,20 +441,32 @@ fun GameSelectionScreen(onGameSelected: (GameCatalogEntry) -> Unit) {
                 if (genreFiltered.isEmpty()) {
                     Text("No games in this category yet.", color = GameColors.TextMuted, fontSize = 14.sp)
                 } else {
-                    GameGrid(entries = genreFiltered, enabled = !timeUp, onGameSelected = onGameSelected)
+                    GameGrid(
+                        entries = genreFiltered,
+                        enabled = !timeUp,
+                        isFavorite = { it.id in favoriteIds },
+                        onGameSelected = onGameSelected,
+                        onToggleFavorite = toggleFavorite
+                    )
                 }
             } else {
-                if (mostPlayed.isNotEmpty()) {
-                    Section(text = "Most Played", textColor = GameColors.TextSecondary, fontSize = 18.sp, fontWeight = FontWeight.Normal)
-                    GameGrid(entries = mostPlayed, enabled = !timeUp, onGameSelected = onGameSelected)
+                if (favorites.isNotEmpty()) {
+                    Section(text = "Favorites", textColor = GameColors.TextSecondary, fontSize = 18.sp, fontWeight = FontWeight.Normal)
+                    GameGrid(
+                        entries = favorites,
+                        enabled = !timeUp,
+                        isFavorite = { it.id in favoriteIds },
+                        onGameSelected = onGameSelected,
+                        onToggleFavorite = toggleFavorite
+                    )
                 }
 
-                var allGamesExpanded by remember(mostPlayed.isEmpty()) {
-                    mutableStateOf(mostPlayed.isEmpty())
+                var allGamesExpanded by remember(favorites.isEmpty()) {
+                    mutableStateOf(favorites.isEmpty())
                 }
 
                 Section(
-                    text = if (mostPlayed.isEmpty()) "All Games" else "Other Games",
+                    text = if (favorites.isEmpty()) "All Games" else "Other Games",
                     textColor = GameColors.TextSecondary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Normal,
@@ -489,7 +476,13 @@ fun GameSelectionScreen(onGameSelected: (GameCatalogEntry) -> Unit) {
 
                 Box(modifier = Modifier.fillMaxWidth().animateContentSize()) {
                     if (allGamesExpanded) {
-                        GameGrid(entries = remainingGames, enabled = !timeUp, onGameSelected = onGameSelected)
+                        GameGrid(
+                            entries = remainingGames,
+                            enabled = !timeUp,
+                            isFavorite = { it.id in favoriteIds },
+                            onGameSelected = onGameSelected,
+                            onToggleFavorite = toggleFavorite
+                        )
                     }
                 }
             }

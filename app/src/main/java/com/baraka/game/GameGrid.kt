@@ -18,16 +18,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -54,7 +48,9 @@ private const val GRID_COLUMNS = 2
 fun GameGrid(
     entries: List<GameCatalogEntry>,
     enabled: Boolean,
+    isFavorite: (GameCatalogEntry) -> Boolean,
     onGameSelected: (GameCatalogEntry) -> Unit,
+    onToggleFavorite: (GameCatalogEntry) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -67,7 +63,9 @@ fun GameGrid(
                     GameTile(
                         entry = entry,
                         enabled = enabled,
+                        favorite = isFavorite(entry),
                         onClick = { onGameSelected(entry) },
+                        onToggleFavorite = { onToggleFavorite(entry) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -78,20 +76,21 @@ fun GameGrid(
 }
 
 /**
- * One launcher tile: a square filled edge-to-edge with the game's own color, a big icon,
- * and just the title — no description on the grid, matching a casual-game-portal look
- * (color + icon identify the game at a glance; the full description is one long-press
- * away). Tap to play; long-press for the description.
+ * One launcher tile: a square filled edge-to-edge with the game's own color, a mini scene
+ * of its own subject, and just the title — no description on the grid, matching a
+ * casual-game-portal look (the art identifies the game at a glance; nothing else to read).
+ * Tap to play; long-press to star/unstar it for the Favorites section.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GameTile(
     entry: GameCatalogEntry,
     enabled: Boolean,
+    favorite: Boolean,
     onClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showInfo by remember { mutableStateOf(false) }
     val baseColor = if (enabled) entry.color else GameColors.TextDisabled
 
     Box(
@@ -105,7 +104,7 @@ private fun GameTile(
             .combinedClickable(
                 enabled = enabled,
                 onClick = onClick,
-                onLongClick = { showInfo = true }
+                onLongClick = onToggleFavorite
             )
     ) {
         Canvas(
@@ -131,6 +130,20 @@ private fun GameTile(
             )
         }
 
+        if (favorite) {
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = "Favorite",
+                tint = Color(0xFFFFD54F),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .background(Color.Black.copy(alpha = 0.25f), CircleShape)
+                    .padding(4.dp)
+                    .size(16.dp)
+            )
+        }
+
         Text(
             text = entry.title,
             color = Color.White,
@@ -144,25 +157,6 @@ private fun GameTile(
                 .fillMaxWidth()
                 .background(Color.Black.copy(alpha = 0.32f))
                 .padding(horizontal = 8.dp, vertical = 8.dp)
-        )
-    }
-
-    if (showInfo) {
-        AlertDialog(
-            onDismissRequest = { showInfo = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text(entry.title, color = GameColors.TextPrimary, fontWeight = FontWeight.Bold) },
-            text = { Text(entry.description, color = GameColors.TextSecondary, fontSize = 14.sp) },
-            confirmButton = {
-                TextButton(onClick = { showInfo = false; onClick() }) {
-                    Text("Play", color = entry.color, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showInfo = false }) {
-                    Text("Close", color = GameColors.TextSecondary)
-                }
-            }
         )
     }
 }
