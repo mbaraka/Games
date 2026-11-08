@@ -201,6 +201,7 @@ class BaseDefenderRenderer {
             if (en.flash > 0) body = lerp(body, Color.White, 0.75f)
             if (en.burn > 0) drawCircle(Color(0xFFFF7043).copy(alpha = 0.3f + 0.15f * sin(e.time * 0.4f + i)), en.size * 0.8f, Offset(en.x, en.y))
             enemyArt(en.type.shape).draw(this, en, body, e.time, path)
+            drawMatchup(e, en)
             if (en.freeze > 0) {
                 drawCircle(Color(0xFF80DEEA).copy(alpha = 0.35f), en.size * 0.62f, Offset(en.x, en.y))
                 drawCircle(Color(0xFFE0F7FA).copy(alpha = 0.8f), en.size * 0.62f, Offset(en.x, en.y), style = Stroke(1.6f))
@@ -211,6 +212,36 @@ class BaseDefenderRenderer {
                 drawRoundRect(Color(0xAA000000), Offset(en.x - w * 0.5f, top), Size(w, 4f), CornerRadius(2f))
                 drawRoundRect(lerp(Color(0xFFEF5350), Color(0xFF66BB6A), ratio), Offset(en.x - w * 0.5f, top), Size(w * ratio, 4f), CornerRadius(2f))
             }
+        }
+    }
+
+    /**
+     * Shows the weapon matchup on the enemy: a coloured dot for the weapon it is weak to, a crossed grey dot for the one
+     * it resists, and a pulsing green ring (or a dim grey one) when the weapon you hold is strong (or weak) against it.
+     */
+    private fun DrawScope.drawMatchup(e: BaseDefenderEngine, en: com.baraka.game.basedefender.systems.Enemy) {
+        if (en.y < 0f) return
+        val half = en.size * 0.5f
+        val weak = en.type.weakTo
+        val resist = en.type.resists
+        val bx = en.x - half
+        val by = en.y - half - 2f
+        if (weak != null) {
+            drawCircle(weak.color, 4.6f, Offset(bx, by))
+            drawCircle(Color.White, 4.6f, Offset(bx, by), style = Stroke(1.2f))
+        }
+        if (resist != null) {
+            val rx = bx + 11f
+            drawCircle(Color(0xFF37474F), 4.6f, Offset(rx, by))
+            drawCircle(resist.color.copy(alpha = 0.9f), 4.6f, Offset(rx, by), style = Stroke(1.4f))
+            drawLine(Color(0xFFFF5252), Offset(rx - 3.2f, by + 3.2f), Offset(rx + 3.2f, by - 3.2f), strokeWidth = 1.6f)
+        }
+        val mult = en.type.multiplier(e.weapon)
+        if (mult > 1f) {
+            val a = 0.55f + 0.35f * sin(e.time * 0.25f)
+            drawCircle(Color(0xFF69F0AE).copy(alpha = a), half + 5f, Offset(en.x, en.y), style = Stroke(2.2f))
+        } else if (mult < 1f) {
+            drawCircle(Color(0xFF9E9E9E).copy(alpha = 0.55f), half + 4f, Offset(en.x, en.y), style = Stroke(1.5f))
         }
     }
 

@@ -30,7 +30,9 @@ data class BdHud(
     val powerMask: Int,
     val megaCharges: Int,
     val status: GameStatus,
-    val endless: Boolean
+    val endless: Boolean,
+    /** The weapon that is strong against the most enemies on screen right now, or null if none stands out. */
+    val bestWeapon: WeaponType?
 )
 
 /**
@@ -93,6 +95,8 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         private set
     /** True once the player chose to carry on past the final campaign wave. */
     var endless = false
+        private set(v) { if (field != v) { field = v; hudDirty = true } }
+    var bestWeapon: WeaponType? = null
         private set(v) { if (field != v) { field = v; hudDirty = true } }
     var hudDirty = true
 
@@ -206,11 +210,16 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
 
     fun pointerDown(wx: Float, wy: Float) {
         if (status != GameStatus.PLAYING) return
-        // Tapping a hot, jammed or EMP'd turret vents it instead of aiming.
+        // Tapping a bunker never aims; a hot, jammed or EMP'd turret vents instead.
         if (wy > groundY - 50f) {
             for (i in turrets.indices) {
                 val t = turrets[i]
-                if (kotlin.math.abs(wx - t.x) < 32f && ventTurret(t)) { ventGesture = true; return }
+                if (kotlin.math.abs(wx - t.x) < 32f) {
+                    // Any touch on a bunker is a turret tap, never an aim: vent if it needs it, otherwise do nothing.
+                    ventTurret(t)
+                    ventGesture = true
+                    return
+                }
             }
         }
         touching = true
@@ -284,7 +293,7 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
 
     fun makeHud(): BdHud {
         hudDirty = false
-        return BdHud(money, lives, wave, score, turrets.size, weapon, powerMask(), megaCharges, status, endless)
+        return BdHud(money, lives, wave, score, turrets.size, weapon, powerMask(), megaCharges, status, endless, bestWeapon)
     }
 
     // ------------------------------------------------------------------ debug hooks (real code paths)
@@ -343,6 +352,7 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         updateEnemies()
         updatePickups()
         tickPowerUps()
+        if (time % 20 == 0) updateAdvice()
         particles.update()
         texts.update()
         shake *= 0.9f
@@ -617,12 +627,21 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
     }
 
     private fun hitEnemy(e: Enemy, dmg: Float, w: WeaponType, hx: Float, hy: Float) {
-        e.hp -= dmg
+        val mult = e.type.multiplier(w)
+        val dealt = dmg * mult
+        e.hp -= dealt
         e.flash = 4
-        if (w.burnTicks > 0) e.burn = w.burnTicks
-        if (w.freezeTicks > 0) e.freeze = w.freezeTicks
-        particles.ring(hx, hy, w.color, 9f, 10)
-        if (settings.damageNumbers) texts.add(NumberStrings.of(dmg.toInt()), e.x, e.y - e.size * 0.5f, Color.White)
+        // A resisted weapon does no burning or freezing; a weakness makes them last longer.
+        if (mult >= 1f) {
+            if (w.burnTicks > 0) e.burn = (w.burnTicks * (if (mult > 1f) 1.5f else 1f)).toInt()
+            if (w.freezeTicks > 0) e.freeze = (w.freezeTicks * (if (mult > 1f) 1.5f else 1f)).toInt()
+        }
+        particles.ring(hx, hy, w.color, if (mult > 1f) 14f else 9f, 10)
+        if (mult > 1f) particles.burst(hx, hy, w.color, 4, 2.4f, 2.6f)
+        if (settings.damageNumbers) {
+            val col = if (mult > 1f) Color(0xFF69F0AE) else if (mult < 1f) Color(0xFF9E9E9E) else Color.White
+            texts.add(NumberStrings.of(dealt.toInt()), e.x, e.y - e.size * 0.5f, col, mult > 1f)
+        }
     }
 
     /** Removes every enemy at 0 HP, paying out and spawning effects. Swap-remove keeps it O(n). */
@@ -663,6 +682,24 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         if (boss || rng.nextFloat() < 0.07f) {
             spawnPickup(PowerUpType.entries[rng.nextInt(PowerUpType.entries.size)], e.x, e.y)
         }
+    }
+
+    /** Scores each weapon by (enemies it is strong against) - (enemies that resist it) among those on screen. */
+    private fun updateAdvice() {
+        var best: WeaponType? = null
+        var bestScore = 0
+        val weapons = WeaponType.entries
+        for (w in weapons.indices) {
+            val wt = weapons[w]
+            var score = 0
+            for (i in enemies.indices) {
+                val e = enemies[i]
+                if (e.y < 0f) continue
+                if (e.type.weakTo == wt) score++ else if (e.type.resists == wt) score--
+            }
+            if (score > bestScore) { bestScore = score; best = wt }
+        }
+        bestWeapon = best
     }
 
     private fun updateEnemies() {

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.baraka.game.basedefender.model.EnemyType
 import com.baraka.game.basedefender.model.Tuning
 import com.baraka.game.basedefender.model.UpgradeType
 import com.baraka.game.basedefender.systems.BaseDefenderEngine
@@ -66,7 +67,8 @@ fun BdStartOverlay(bestScore: Int, bestWave: Int, onStart: () -> Unit, onSetting
             Text("BASE DEFENDER", color = BdColors.Accent, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
             Text(
                 "Hold the line for ${Tuning.TOTAL_WAVES} waves. Turrets fire on their own but hit harder when you drag to aim.\n" +
-                    "They overheat: tap a hot or jammed turret to vent it. Jammers and medics ignore auto-aim, so drag onto them.",
+                    "They overheat: tap a hot or jammed turret to vent it. Jammers and medics ignore auto-aim, so drag onto them.\n" +
+                    "Enemies are weak to some weapons and resist others: watch the dots on them and switch to the starred weapon.",
                 color = BdColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center
             )
             if (bestScore > 0) Text("Best: $bestScore  -  wave $bestWave", color = BdColors.Money, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -81,13 +83,37 @@ fun BdStartOverlay(bestScore: Int, bestWave: Int, onStart: () -> Unit, onSetting
 @Composable
 fun BdPauseOverlay(onResume: () -> Unit, onShop: () -> Unit, onSettings: () -> Unit, onRestart: () -> Unit, onExit: () -> Unit) {
     BdOverlay {
-        BdPanel {
-            Text("PAUSED", color = BdColors.Accent, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-            BdButton("Resume", onResume, Modifier.fillMaxWidth(), fontSize = 18.sp)
-            BdGhostButton("Upgrade shop", onShop, Modifier.fillMaxWidth())
-            BdGhostButton("Settings", onSettings, Modifier.fillMaxWidth())
-            BdGhostButton("Restart run", onRestart, Modifier.fillMaxWidth())
-            BdGhostButton("Exit to hub", onExit, Modifier.fillMaxWidth())
+        Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            BdPanel {
+                Text("PAUSED", color = BdColors.Accent, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                BdButton("Resume", onResume, Modifier.fillMaxWidth(), fontSize = 18.sp)
+                BdGhostButton("Upgrade shop", onShop, Modifier.fillMaxWidth())
+                BdGhostButton("Settings", onSettings, Modifier.fillMaxWidth())
+                BdGhostButton("Restart run", onRestart, Modifier.fillMaxWidth())
+                BdGhostButton("Exit to hub", onExit, Modifier.fillMaxWidth())
+                MatchupGuide()
+            }
+        }
+    }
+}
+
+/** Which weapon each enemy is weak to and resists. Derived from [EnemyType.entries], so new enemies appear here by themselves. */
+@Composable
+private fun MatchupGuide() {
+    Column(Modifier.fillMaxWidth().background(BdColors.Bar, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("WEAPON MATCHUPS", color = BdColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "On the field, a coloured dot on an enemy is the weapon it is weak to (x${Tuning.WEAK_MULT}); a crossed dot is the one it resists (x${Tuning.RESIST_MULT}). A star on a weapon button means it is the best pick for what is on screen.",
+            color = BdColors.Muted, fontSize = 11.sp
+        )
+        for (t in EnemyType.entries) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(t.label, color = t.color, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                val weak = t.weakTo
+                val resist = t.resists
+                if (weak != null) Text("weak: " + weak.label, color = weak.color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                if (resist != null) Text("resists: " + resist.label, color = BdColors.Muted, fontSize = 12.sp)
+            }
         }
     }
 }

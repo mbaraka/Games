@@ -46,6 +46,10 @@ object Tuning {
     const val EMP_TICKS = 180
     /** Turrets the engine aims for you hit softer than turrets you aim yourself, so leaving the phone alone is a losing plan. */
     const val AUTO_DAMAGE_MULT = 0.75f
+
+    /** Damage multipliers when a weapon hits an enemy it is strong or weak against (see EnemyType.weakTo / resists). */
+    const val WEAK_MULT = 1.6f
+    const val RESIST_MULT = 0.5f
 }
 
 enum class GameStatus { PLAYING, GAME_OVER, VICTORY }
@@ -61,9 +65,9 @@ enum class WeaponType(
     val splash: Float = 0f
 ) {
     BASIC("Basic", Color(0xFFFFD54F), 1f, 1f),
-    FIRE("Fire", Color(0xFFFF7043), 0.8f, 1.2f, burnTicks = 120),
-    ICE("Ice", Color(0xFF4DD0E1), 0.6f, 1.5f, freezeTicks = 90),
-    EXPLOSIVE("Blast", Color(0xFFFFA726), 1.5f, 0.7f, splash = 46f)
+    FIRE("Fire", Color(0xFFFF7043), 0.9f, 1.2f, burnTicks = 120),
+    ICE("Ice", Color(0xFF4DD0E1), 0.7f, 1.5f, freezeTicks = 90),
+    EXPLOSIVE("Blast", Color(0xFFFFA726), 1.2f, 0.75f, splash = 46f)
 }
 
 /**
@@ -116,6 +120,7 @@ enum class EnemyShape { BLOB, DART, TANK, HULL, ORB }
  * @property support auto-aim ignores it, so the player must drag onto it; @property emp ticks between EMP pulses that
  * disable the nearest turret; @property healPct/@property healRadius heal nearby enemies each second;
  * @property splitInto/@property splitCount what it breaks into; @property summon/@property summonEvery what it calls in.
+ * @property weakTo/@property resists the weapon matchup, shown on the enemy and in the pause menu.
  * Order matters: a type must be declared after any type it refers to.
  */
 enum class EnemyType(
@@ -137,16 +142,26 @@ enum class EnemyType(
     val splitInto: EnemyType? = null,
     val splitCount: Int = 0,
     val summon: EnemyType? = null,
-    val summonEvery: Int = 0
+    val summonEvery: Int = 0,
+    /** Takes [Tuning.WEAK_MULT] from this weapon and [Tuning.RESIST_MULT] (and no status effect) from [resists]. */
+    val weakTo: WeaponType? = null,
+    val resists: WeaponType? = null
 ) {
     BASIC("Grunt", EnemyShape.BLOB, Color(0xFFEF5350), 1, 10, 1f, 1f, 1f, 28f),
-    FAST("Raider", EnemyShape.DART, Color(0xFF26C6DA), 3, 4, 0.7f, 1.8f, 1.2f, 22f, sway = 0.7f),
-    ARMORED("Tank", EnemyShape.TANK, Color(0xFFAB47BC), 5, 3, 2.5f, 0.6f, 1.8f, 34f, sway = 0.05f),
-    SWARMLING("Swarmling", EnemyShape.BLOB, Color(0xFFFF8A65), 99, 0, 0.25f, 1.6f, 0.3f, 16f, sway = 0.5f),
-    JAMMER("Jammer", EnemyShape.ORB, Color(0xFFD4E157), 6, 2, 0.9f, 0.7f, 2.2f, 26f, sway = 0.4f, support = true, emp = 240),
-    HEALER("Medic", EnemyShape.ORB, Color(0xFF69F0AE), 8, 2, 1.1f, 0.55f, 2.2f, 26f, sway = 0.3f, support = true, healPct = 0.05f, healRadius = 80f),
-    SPLITTER("Splitter", EnemyShape.BLOB, Color(0xFFFFB74D), 10, 3, 2f, 0.8f, 1.5f, 36f, splitInto = SWARMLING, splitCount = 3),
-    BOSS("Overlord", EnemyShape.HULL, Color(0xFFFF7043), 99, 0, 14f, 0.35f, 12f, 56f, sway = 0.05f, leakDamage = 3, summon = SWARMLING, summonEvery = 300)
+    FAST("Raider", EnemyShape.DART, Color(0xFF26C6DA), 3, 4, 0.7f, 1.8f, 1.2f, 22f, sway = 0.7f, weakTo = WeaponType.ICE, resists = WeaponType.EXPLOSIVE),
+    ARMORED("Tank", EnemyShape.TANK, Color(0xFFAB47BC), 5, 3, 2.5f, 0.6f, 1.8f, 34f, sway = 0.05f, weakTo = WeaponType.FIRE, resists = WeaponType.BASIC),
+    SWARMLING("Swarmling", EnemyShape.BLOB, Color(0xFFFF8A65), 99, 0, 0.25f, 1.6f, 0.3f, 16f, sway = 0.5f, weakTo = WeaponType.EXPLOSIVE, resists = WeaponType.ICE),
+    JAMMER("Jammer", EnemyShape.ORB, Color(0xFFD4E157), 6, 2, 0.9f, 0.7f, 2.2f, 26f, sway = 0.4f, support = true, emp = 240, weakTo = WeaponType.BASIC, resists = WeaponType.FIRE),
+    HEALER("Medic", EnemyShape.ORB, Color(0xFF69F0AE), 8, 2, 1.1f, 0.55f, 2.2f, 26f, sway = 0.3f, support = true, healPct = 0.05f, healRadius = 80f, weakTo = WeaponType.FIRE, resists = WeaponType.ICE),
+    SPLITTER("Splitter", EnemyShape.BLOB, Color(0xFFFFB74D), 10, 3, 2f, 0.8f, 1.5f, 36f, splitInto = SWARMLING, splitCount = 3, weakTo = WeaponType.ICE, resists = WeaponType.BASIC),
+    BOSS("Overlord", EnemyShape.HULL, Color(0xFFFF7043), 99, 0, 14f, 0.35f, 12f, 56f, sway = 0.05f, leakDamage = 3, summon = SWARMLING, summonEvery = 300, weakTo = WeaponType.EXPLOSIVE, resists = WeaponType.ICE);
+
+    /** Damage multiplier of [w] against this enemy. */
+    fun multiplier(w: WeaponType): Float = when {
+        w == weakTo -> Tuning.WEAK_MULT
+        w == resists -> Tuning.RESIST_MULT
+        else -> 1f
+    }
 }
 
 enum class PowerUpType(val label: String, val letter: String, val color: Color, val duration: Int) {

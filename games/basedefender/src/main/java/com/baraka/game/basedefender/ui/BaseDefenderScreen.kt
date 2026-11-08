@@ -256,7 +256,7 @@ private fun ControlBar(hud: com.baraka.game.basedefender.systems.BdHud, onWeapon
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (w in WeaponType.entries) {
-                BdChip(w.label, hud.weapon == w, w.color, { onWeapon(w) }, Modifier.weight(1f))
+                BdChip(if (hud.bestWeapon == w) w.label + " \u2605" else w.label, hud.weapon == w, w.color, { onWeapon(w) }, Modifier.weight(1f))
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
