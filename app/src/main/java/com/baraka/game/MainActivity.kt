@@ -69,6 +69,7 @@ import com.baraka.game.cratecrew.CrateCrewActivity
 import com.baraka.game.dreadnought.DreadnoughtActivity
 import com.baraka.game.keyreader.KeyReaderActivity
 import com.baraka.game.knightsurvivor.KnightSurvivorActivity
+import com.baraka.game.lighthousekeeper.LighthouseKeeperActivity
 import com.baraka.game.memorymatch.MemoryMatchGame
 import com.baraka.game.minesweeper.MinesweeperActivity
 import com.baraka.game.missilecommand.MissileCommandActivity
@@ -307,6 +308,15 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
         icon = HubTileArt.ArcShot,
         activityClass = ArcShotActivity::class.java,
         genres = setOf(GameGenre.PUZZLE, GameGenre.ARCADE)
+    ),
+    GameCatalogEntry(
+        id = "lighthouse_keeper",
+        title = "Lighthouse Keeper",
+        description = "Story puzzler - rotate mirrors to redirect each beam onto its target and relight a chain of lighthouses, uncovering a torn logbook as you go.",
+        color = Color(0xFFFFD75E),
+        icon = HubTileArt.LighthouseKeeper,
+        activityClass = LighthouseKeeperActivity::class.java,
+        genres = setOf(GameGenre.PUZZLE)
     ),
     GameCatalogEntry(
         id = "key_reader",

@@ -212,5 +212,25 @@ fun DrawScope.drawHubTileArt(art: HubTileArt) {
             drawRect(Color.White, p(42f, 26f), androidx.compose.ui.geometry.Size(l(4f), l(8f)))
             drawRect(Color.White, p(48f, 26f), androidx.compose.ui.geometry.Size(l(4f), l(10f)))
         }
+        HubTileArt.LighthouseKeeper -> {
+            drawRect(Color(0xFF1C3A54), p(8f, 46f), androidx.compose.ui.geometry.Size(l(48f), l(10f)))
+            val tower = Path().apply {
+                moveTo(26f * scale, 46f * scale)
+                lineTo(29f * scale, 14f * scale)
+                lineTo(35f * scale, 14f * scale)
+                lineTo(38f * scale, 46f * scale)
+                close()
+            }
+            drawPath(tower, Color(0xFFE0E6EA))
+            drawRect(Color(0xFFB3261E), p(27f, 34f), androidx.compose.ui.geometry.Size(l(10f), l(6f)))
+            drawRect(Color(0xFFFFD75E), p(26f, 10f), androidx.compose.ui.geometry.Size(l(12f), l(6f)))
+            val beam = Path().apply {
+                moveTo(32f * scale, 13f * scale)
+                lineTo(58f * scale, 4f * scale)
+                lineTo(58f * scale, 22f * scale)
+                close()
+            }
+            drawPath(beam, Color(0xFFFFD75E).copy(alpha = 0.55f))
+        }
     }
 }

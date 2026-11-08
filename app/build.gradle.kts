@@ -187,6 +187,7 @@ dependencies {
     implementation(project(":games:missilecommand"))
     implementation(project(":games:spaceinvaders"))
     implementation(project(":games:breakout"))
+    implementation(project(":games:lighthousekeeper"))
 
     // Core Android dependencies
     implementation(libs.androidx.core.ktx)
