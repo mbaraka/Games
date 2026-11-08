@@ -143,6 +143,8 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
     var aimTicks = 0
         private set
     private var touching = false
+    /** True while the finger that just vented a turret is still down: its drag must not move the aim. */
+    private var ventGesture = false
     private var acc = 0f
 
     init {
@@ -208,7 +210,7 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
         if (wy > groundY - 50f) {
             for (i in turrets.indices) {
                 val t = turrets[i]
-                if (kotlin.math.abs(wx - t.x) < 32f && ventTurret(t)) return
+                if (kotlin.math.abs(wx - t.x) < 32f && ventTurret(t)) { ventGesture = true; return }
             }
         }
         touching = true
@@ -253,11 +255,13 @@ class BaseDefenderEngine(var settings: BdSettings = BdSettings(), private val rn
     }
 
     fun pointerMove(wx: Float, wy: Float) {
+        if (ventGesture) return
         aimX = wx; aimY = wy; aimTicks = 30
     }
 
     fun pointerUp() {
         touching = false
+        ventGesture = false
     }
 
     fun level(type: UpgradeType): Int = levels[type.ordinal]
