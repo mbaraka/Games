@@ -79,7 +79,8 @@ object GameLoopOrchestrator {
             newElapsedMs = newElapsedMs,
             difficulty = state.difficulty,
             random = random,
-            spawnMultiplier = if (hasPartner) 2f else 1f
+            spawnMultiplier = if (hasPartner) 2f else 1f,
+            anyBossAlive = enemiesWithEffects.any { it.kind.isBoss }
         )
 
         val xpStepHost = XpAndLevelingSystem.step(hostAfterDamage, state.xpGems + world.newXpGems, dtSeconds)

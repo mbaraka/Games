@@ -31,7 +31,9 @@ object EnemySpawnSystem {
         difficulty: Difficulty,
         random: Random = Random.Default,
         /** >1 in co-op (two knights, so more enemies) — scales both the live-enemy cap and how often regular enemies spawn. 1 in solo play. */
-        spawnMultiplier: Float = 1f
+        spawnMultiplier: Float = 1f,
+        /** True if a boss is currently alive — the periodic boss spawn is skipped while one is, so bosses never stack. */
+        anyBossAlive: Boolean = false
     ): List<EnemyInstance> {
         val effectiveMaxLiveEnemies = (GameTunables.MAX_LIVE_ENEMIES * spawnMultiplier).toInt()
         if (currentEnemyCount >= effectiveMaxLiveEnemies) return emptyList()
@@ -39,7 +41,7 @@ object EnemySpawnSystem {
         val spawned = mutableListOf<EnemyInstance>()
         val elapsedSeconds = newElapsedMs / 1000f
 
-        if (crossedInterval(previousElapsedMs, newElapsedMs, GameTunables.BOSS_SPAWN_INTERVAL_MS)) {
+        if (!anyBossAlive && crossedInterval(previousElapsedMs, newElapsedMs, GameTunables.BOSS_SPAWN_INTERVAL_MS)) {
             EnemyKind.BOSSES.randomOrNull(random)?.let { bossKind ->
                 spawned += spawnEnemy(bossKind, elapsedSeconds, arenaSize, difficulty, random)
             }
