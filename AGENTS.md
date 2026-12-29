@@ -217,7 +217,7 @@ every game fixes its look **before** building any UI:
 4. Persist progress with `SharedPreferences` (pattern: `*SettingsRepository`).
 5. Define the game's **theme and shared button first** (requirement 4), then add the
    **settings screen** and the **debug tool** described above, and keep to the performance rules.
-6. Screen-on: any `Activity` that is not `MainActivity` or `KeyReaderActivity` keeps the
+6. Screen-on: any `Activity` that is not `MainActivity` keeps the
    screen awake automatically via `GameApplication` - nothing to do.
 7. Verify with `./gradlew :app:assembleDebug`, then release it as a new **MINOR**.
 
@@ -228,11 +228,11 @@ its own co-op protocol, or that keeps colliding with other in-progress work (mer
 one game's broken WIP blocking everyone else's build) is worth giving its own Gradle module
 instead - it still builds as part of the same app, but compiles and can be reasoned about on
 its own, and another game's half-finished code can't block it. Train Survivor is the first
-one done this way (`games/trainsurvivor/`); Battleship, Dreadnought, Base Defender, Key
-Reader, Memory Match, Snake, Snakes & Ladders, Road Rush, Arc Shot, Minesweeper, Tunnel
+one done this way (`games/trainsurvivor/`); Battleship, Dreadnought, Base Defender,
+Memory Match, Snake, Snakes & Ladders, Road Rush, Arc Shot, Minesweeper, Tunnel
 Crew, Number Cruncher, Crate Crew, Missile Command, Space Invaders, Breakout and Lighthouse
 Keeper followed (`games/battleship/`, `games/dreadnought/`, `games/basedefender/`,
-`games/keyreader/`, `games/memorymatch/`, `games/snake/`, `games/snakeladder/`,
+`games/memorymatch/`, `games/snake/`, `games/snakeladder/`,
 `games/roadrush/`, `games/arcshot/`, `games/minesweeper/`, `games/tunnelcrew/`,
 `games/numbercruncher/`, `games/cratecrew/`, `games/missilecommand/`, `games/spaceinvaders/`,
 `games/breakout/`, `games/lighthousekeeper/`) - follow the same shape for the next one.

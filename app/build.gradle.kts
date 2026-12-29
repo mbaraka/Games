@@ -194,7 +194,6 @@ dependencies {
     implementation(project(":games:battleship"))
     implementation(project(":games:dreadnought"))
     implementation(project(":games:basedefender"))
-    implementation(project(":games:keyreader"))
     implementation(project(":games:memorymatch"))
     implementation(project(":games:snake"))
     implementation(project(":games:snakeladder"))

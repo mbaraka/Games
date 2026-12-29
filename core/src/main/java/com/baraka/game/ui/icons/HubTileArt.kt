@@ -27,6 +27,5 @@ sealed class HubTileArt {
     data object Minesweeper : HubTileArt()
     data object CrateCrew : HubTileArt()
     data object ArcShot : HubTileArt()
-    data object KeyReader : HubTileArt()
     data object LighthouseKeeper : HubTileArt()
 }

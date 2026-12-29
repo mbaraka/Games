@@ -67,7 +67,6 @@ import com.baraka.game.breakout.BreakoutActivity
 import com.baraka.game.clashdecks.ClashDecksActivity
 import com.baraka.game.cratecrew.CrateCrewActivity
 import com.baraka.game.dreadnought.DreadnoughtActivity
-import com.baraka.game.keyreader.KeyReaderActivity
 import com.baraka.game.knightsurvivor.KnightSurvivorActivity
 import com.baraka.game.lighthousekeeper.LighthouseKeeperActivity
 import com.baraka.game.memorymatch.MemoryMatchGame
@@ -294,16 +293,8 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
         icon = HubTileArt.LighthouseKeeper,
         activityClass = LighthouseKeeperActivity::class.java,
         genres = setOf(GameGenre.PUZZLE)
-    ),
-    GameCatalogEntry(
-        id = "key_reader",
-        title = "Key Reader",
-        color = Color(0xFF2E7D32),
-        icon = HubTileArt.KeyReader,
-        activityClass = KeyReaderActivity::class.java,
-        genres = setOf(GameGenre.UTILITY)
     )
-).filter { entry -> entry.id != "key_reader" || BuildConfig.DEBUG }
+)
 
 @Composable
 fun GameSelectionScreen(onGameSelected: (GameCatalogEntry) -> Unit) {

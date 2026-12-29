@@ -205,13 +205,6 @@ fun DrawScope.drawHubTileArt(art: HubTileArt) {
             drawPath(arc, Color(0xFFFFE0B2), style = Stroke(width = l(2f), cap = StrokeCap.Round, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(l(3f), l(3f)))))
             drawCircle(Color.White, l(5f), p(54f, 12f))
         }
-        HubTileArt.KeyReader -> {
-            drawCircle(Color.White, l(10f), p(24f, 24f))
-            drawCircle(Color(0xFF2E7D32), l(5f), p(24f, 24f))
-            drawRect(Color.White, p(32f, 22f), androidx.compose.ui.geometry.Size(l(20f), l(4f)))
-            drawRect(Color.White, p(42f, 26f), androidx.compose.ui.geometry.Size(l(4f), l(8f)))
-            drawRect(Color.White, p(48f, 26f), androidx.compose.ui.geometry.Size(l(4f), l(10f)))
-        }
         HubTileArt.LighthouseKeeper -> {
             drawRect(Color(0xFF1C3A54), p(8f, 46f), androidx.compose.ui.geometry.Size(l(48f), l(10f)))
             val tower = Path().apply {
