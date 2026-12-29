@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,7 +37,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -45,6 +48,7 @@ import com.baraka.game.clashdecks.VfxEmission
 import com.baraka.game.clashdecks.model.Card
 import com.baraka.game.clashdecks.model.DuelVfx
 import com.baraka.game.clashdecks.model.Duelist
+import com.baraka.game.clashdecks.model.Rarity
 import com.baraka.game.clashdecks.model.StatusEffect
 import com.baraka.game.clashdecks.model.VfxSide
 import com.baraka.game.clashdecks.model.showsAmount
@@ -55,18 +59,37 @@ import com.baraka.game.ui.icons.drawVectorIcon
 import com.baraka.game.ui.theme.GameColors
 import kotlinx.coroutines.delay
 
+/** The duel screen's own backdrop — a dark violet-to-ink vertical wash instead of the flat theme background, so the table reads as "arena" rather than "settings list". */
+internal val DuelBackdrop = Brush.verticalGradient(listOf(Color(0xFF1C1430), Color(0xFF0A0812)))
+
 internal val PanelBg: Color
     @Composable get() = MaterialTheme.colorScheme.surfaceVariant
 internal val ScreenBg: Color
     @Composable get() = MaterialTheme.colorScheme.background
 
+/** The glow ring colour that marks whose panel/avatar this is — cool blue for the player, hot ember for the opponent. */
+internal fun sideRingColor(side: VfxSide): Color =
+    if (side == VfxSide.PLAYER) Color(0xFF4FC3F7) else Color(0xFFFF7043)
+
 @Composable
-internal fun AvatarCanvas(design: KnightDesign, frozen: Boolean, flash: Color) {
+internal fun AvatarCanvas(design: KnightDesign, frozen: Boolean, flash: Color, ringColor: Color = Color(0xFF5C5470)) {
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (frozen) Color(0xFF16303D) else MaterialTheme.colorScheme.surfaceVariant),
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    listOf(
+                        if (frozen) Color(0xFF1C3C4C) else Color(0xFF2A2440),
+                        if (frozen) Color(0xFF0C2229) else Color(0xFF120F1E)
+                    )
+                )
+            )
+            .border(
+                width = 1.5.dp,
+                brush = Brush.verticalGradient(listOf(ringColor, ringColor.copy(alpha = 0.25f))),
+                shape = CircleShape
+            ),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(34.dp)) {
@@ -78,7 +101,7 @@ internal fun AvatarCanvas(design: KnightDesign, frozen: Boolean, flash: Color) {
             )
         }
         if (flash != Color.Transparent) {
-            Box(modifier = Modifier.size(40.dp).background(flash))
+            Box(modifier = Modifier.size(44.dp).clip(CircleShape).background(flash))
         }
     }
 }
@@ -98,17 +121,31 @@ internal fun IconSwatch(icon: VectorIcon, tint: Color, size: Dp = 26.dp) {
 @Composable
 internal fun HpBar(current: Int, max: Int, modifier: Modifier = Modifier) {
     val fraction = if (max <= 0) 0f else (current.toFloat() / max).coerceIn(0f, 1f)
+    val low = fraction <= 0.3f
     Box(
         modifier = modifier
             .height(18.dp)
             .clip(RoundedCornerShape(9.dp))
-            .background(GameColors.Danger.copy(alpha = 0.22f))
+            .background(Color(0xFF1C1420))
+            .border(1.dp, Color(0xFF3A2430), RoundedCornerShape(9.dp))
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(fraction)
                 .height(18.dp)
-                .background(GameColors.Danger)
+                .background(
+                    Brush.horizontalGradient(
+                        if (low) listOf(Color(0xFFFFA726), Color(0xFFE53935))
+                        else listOf(Color(0xFFEF5350), Color(0xFFB71C1C))
+                    )
+                )
+        )
+        // A thin glossy highlight along the top of the filled portion, so the bar reads as a lit bevel rather than a flat tint.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction)
+                .height(6.dp)
+                .background(Color.White.copy(alpha = 0.16f))
         )
         Text(
             text = "$current / $max",
@@ -262,7 +299,8 @@ internal fun DuelistPanel(
                 AvatarCanvas(
                     design = if (duelist.isCpu) KnightDesign.BERSERKER else KnightDesign.SWORN_BLADE,
                     frozen = duelist.hasStatus(com.baraka.game.clashdecks.model.StatusKind.FREEZE),
-                    flash = flash
+                    flash = flash,
+                    ringColor = sideRingColor(side)
                 )
                 bursts.forEach { b -> key(b.id) { StatusBurstIcon(b) { bursts.remove(b) } } }
             }
@@ -298,13 +336,28 @@ internal fun CardView(
     modifier: Modifier = Modifier
 ) {
     val stripe = Color(card.type.colorArgb)
+    val rarityColor = Color(card.rarity.colorArgb)
+    val dim = if (enabled) 1f else 0.4f
     Column(
         modifier = modifier
-            .width(120.dp)
-            .height(164.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (enabled) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface)
-            .border(1.dp, if (enabled) stripe.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
+            .width(122.dp)
+            .height(168.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        lerp(stripe, Color(0xFF15121E), 0.6f).copy(alpha = dim),
+                        Color(0xFF0B0A10).copy(alpha = dim)
+                    )
+                )
+            )
+            .border(
+                width = if (card.rarity == Rarity.COMMON) 1.dp else 1.6.dp,
+                brush = Brush.verticalGradient(
+                    listOf(rarityColor.copy(alpha = 0.95f * dim), rarityColor.copy(alpha = 0.3f * dim))
+                ),
+                shape = RoundedCornerShape(12.dp)
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -313,8 +366,8 @@ internal fun CardView(
             Box(
                 modifier = Modifier
                     .size(20.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(GameColors.Accent),
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(GameColors.Accent, GameColors.Accent.copy(alpha = 0.55f)))),
                 contentAlignment = Alignment.Center
             ) {
                 Text("${card.cost}", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -325,10 +378,22 @@ internal fun CardView(
                 color = if (enabled) GameColors.TextPrimary else GameColors.TextDisabled,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                maxLines = 2
+                maxLines = 2,
+                modifier = Modifier.weight(1f, fill = false)
             )
+            if (card.rarity != Rarity.COMMON) {
+                Spacer(Modifier.width(4.dp))
+                // A small rarity gem in the corner — the same glow colour as the border, so rarity reads as a property of the card, not just a frame colour.
+                Box(modifier = Modifier.size(7.dp).clip(RoundedCornerShape(2.dp)).background(rarityColor.copy(alpha = dim)))
+            }
         }
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.fillMaxWidth().height(46.dp), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(stripe.copy(alpha = 0.38f * dim), Color.Transparent)))
+            )
             IconSwatch(card.icon, if (enabled) stripe else GameColors.TextDisabled, size = 34.dp)
         }
         Text(

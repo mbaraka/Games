@@ -148,7 +148,7 @@ internal fun DuelScreen(
     opponentLabel: String = "Opponent"
 ) {
     val playerTurn = duel.phase == DuelPhase.PLAYER_TURN && duel.winner == null && !cpuThinking
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().background(DuelBackdrop)) {
     Column(
         modifier = Modifier
             .fillMaxSize()
