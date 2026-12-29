@@ -205,6 +205,30 @@ fun DrawScope.drawHubTileArt(art: HubTileArt) {
             drawPath(arc, Color(0xFFFFE0B2), style = Stroke(width = l(2f), cap = StrokeCap.Round, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(l(3f), l(3f)))))
             drawCircle(Color.White, l(5f), p(54f, 12f))
         }
+        HubTileArt.LegionLanes -> {
+            val road = Path().apply {
+                moveTo(24f * scale, 6f * scale); lineTo(40f * scale, 6f * scale)
+                lineTo(60f * scale, 58f * scale); lineTo(4f * scale, 58f * scale); close()
+            }
+            drawPath(road, Color(0xFF3D3358))
+            val left = Path().apply {
+                moveTo(24f * scale, 6f * scale); lineTo(29f * scale, 6f * scale)
+                lineTo(23f * scale, 58f * scale); lineTo(4f * scale, 58f * scale); close()
+            }
+            drawPath(left, Color(0xFF58B8FF).copy(alpha = 0.45f))
+            val right = Path().apply {
+                moveTo(35f * scale, 6f * scale); lineTo(40f * scale, 6f * scale)
+                lineTo(60f * scale, 58f * scale); lineTo(41f * scale, 58f * scale); close()
+            }
+            drawPath(right, Color(0xFFFFC23D).copy(alpha = 0.45f))
+            drawRect(Color(0xFF58B8FF), p(8f, 30f), androidx.compose.ui.geometry.Size(l(12f), l(14f)))
+            drawRect(Color(0xFFFFC23D), p(45f, 24f), androidx.compose.ui.geometry.Size(l(12f), l(14f)))
+            drawCircle(Color(0xFF3FD96A), l(5f), p(31f, 22f))
+            drawCircle(Color(0xFF8A5CC8), l(4f), p(35f, 33f))
+            drawCircle(Color(0xFFE8F0FF), l(4.5f), p(32f, 50f))
+            drawRect(Color(0xFFD6283A), p(30f, 44f), androidx.compose.ui.geometry.Size(l(4f), l(3f)))
+            drawLine(Color(0xFFFFE9A8), p(32f, 44f), p(32f, 34f), l(2f), cap = StrokeCap.Round)
+        }
         HubTileArt.LighthouseKeeper -> {
             drawRect(Color(0xFF1C3A54), p(8f, 46f), androidx.compose.ui.geometry.Size(l(48f), l(10f)))
             val tower = Path().apply {

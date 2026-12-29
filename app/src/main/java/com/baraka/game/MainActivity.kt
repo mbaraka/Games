@@ -68,6 +68,7 @@ import com.baraka.game.clashdecks.ClashDecksActivity
 import com.baraka.game.cratecrew.CrateCrewActivity
 import com.baraka.game.dreadnought.DreadnoughtActivity
 import com.baraka.game.knightsurvivor.KnightSurvivorActivity
+import com.baraka.game.legionlanes.LegionLanesActivity
 import com.baraka.game.lighthousekeeper.LighthouseKeeperActivity
 import com.baraka.game.memorymatch.MemoryMatchGame
 import com.baraka.game.minesweeper.MinesweeperActivity
@@ -293,6 +294,14 @@ val GAME_CATALOG: List<GameCatalogEntry> = listOf(
         icon = HubTileArt.LighthouseKeeper,
         activityClass = LighthouseKeeperActivity::class.java,
         genres = setOf(GameGenre.PUZZLE)
+    ),
+    GameCatalogEntry(
+        id = "legion_lanes",
+        title = "Legion Lanes",
+        color = Color(0xFFFFC23D),
+        icon = HubTileArt.LegionLanes,
+        activityClass = LegionLanesActivity::class.java,
+        genres = setOf(GameGenre.ACTION, GameGenre.SHOOTER)
     )
 )
 

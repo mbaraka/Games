@@ -31,6 +31,7 @@ No ads, no accounts, no tracking. Just simple, fun games.
 | Crate Crew | Classic Sokoban box-pusher — push every crate onto its target across 13 generated-and-solver-verified levels, with undo and a move counter. |
 | Arc Shot | Slingshot physics puzzler — drag back from the cannon to aim, arc the ball over obstacles and land it on the target in as few shots as possible, earning up to 3 stars per level. |
 | Lighthouse Keeper | Story puzzler — rotate mirrors to redirect light beams onto their targets, and pull pins to drop planks past fire and water and rescue a trapped apprentice, across 20 levels and 6 islands, uncovering a torn logbook as you go. The last island's levels mix in already-correct "don't touch" mirrors and dead-end columns, so tapping everything stops working. |
+| Legion Lanes | Three-lane lane-defence — drag your squad between lanes: the left lane recruits warriors, the right lane upgrades your weapon through nine tiers (some gates are blocked by walls that take N hits to break), and monsters, bosses included, walk down the middle. Five heroes (Legionnaire, Ranger, Pyromancer, Berserker, Pharaoh) each with a written perk. |
 
 The full list lives in [`GAME_CATALOG`](app/src/main/java/com/baraka/game/MainActivity.kt) —
 adding a new game to the hub is a single entry there.
