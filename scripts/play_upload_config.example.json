@@ -2,6 +2,7 @@
   "package_name": "com.baraka.game",
   "service_account_json": "D:/Project/Game/scripts/play-service-account.json",
   "tag_prefix": "play-v",
+  "closed_track": "alpha",
   "default_notes": {
     "en-US": "Bug fixes and improvements."
   }

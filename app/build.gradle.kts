@@ -1,5 +1,6 @@
 import java.util.Properties
 import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.Exec
 
 plugins {
     alias(libs.plugins.android.application)
@@ -162,6 +163,25 @@ afterEvaluate {
             }
             tasks.named(bundleTaskName) {
                 finalizedBy("renameBundle$capitalized")
+            }
+            if (buildTypeName == "release") {
+                val bundleFile = rootProject.file(
+                    "app/release/baraka-${android.defaultConfig.versionName}-${android.defaultConfig.versionCode}-release.aab"
+                )
+                val exporter = rootProject.file("scripts/export_play_artifacts.py")
+                val releaseDir = rootProject.file("app/release")
+                val pythonCommand = providers.gradleProperty("playReleasePython")
+                    .orElse(if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) "python" else "python3")
+                tasks.register<Exec>("exportPlayRelease") {
+                    group = "distribution"
+                    description = "Builds the release bundle and exports its Play debug artifacts into app/release."
+                    dependsOn(bundleTaskName, "renameBundle$capitalized")
+                    commandLine(
+                        pythonCommand.get(), exporter.absolutePath,
+                        "--aab", bundleFile.absolutePath,
+                        "--output-dir", releaseDir.absolutePath,
+                    )
+                }
             }
         }
     }
